@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Pricing — Northwind</title><meta name="description" content="Northwind pricing."></head><body><nav><a href="/">Home</a> <a href="/platform.html">Platform</a>
+    <a href="/pricing.html">Pricing</a> <a href="/docs.html">Docs</a>
+    <a href="/about.html">About</a> <a href="/specs.html">Specs</a></nav>
+            <main>
+            <h1>Pricing</h1>
+            <p>Northwind is priced per monitored table, billed annually. Every plan
+            includes unlimited users, unlimited alert destinations, and access to
+            the full monitoring engine. There is no separate charge for seats,
+            queries, or alert volume, which means the bill does not move when a
+            team grows or when an incident generates a burst of notifications.</p>
+            <p>Teams start on the Standard plan and move to Enterprise when they
+            need VPC deployment or single sign-on. Migration between plans happens
+            mid-contract and is prorated against the remaining term, so there is no
+            penalty for upgrading part-way through a year.</p>
+            <p>Annual contracts are the default. Monthly billing is available on
+            request for teams running a paid pilot before committing to a term.</p>
+            <div id="tiers"></div>
+            </main>
+            <script>
+            document.getElementById('tiers').innerHTML = `
+            <h2>Standard</h2>
+            <p>Standard costs 40 dollars per monitored table per month with a
+            minimum of 100 tables. It includes freshness, volume and schema
+            monitoring, Slack alerting, and 30 days of incident history.</p>
+            <h2>Enterprise</h2>
+            <p>Enterprise costs 75 dollars per monitored table per month with a
+            minimum of 500 tables. It adds VPC deployment, SAML single sign-on,
+            column-level lineage, custom SQL monitors, and a dedicated support
+            channel with a four-hour response commitment.</p>
+            <h2>What counts as a monitored table</h2>
+            <p>A monitored table is any table Northwind profiles on a schedule.
+            Views are counted as tables. Tables excluded by a filter rule are not
+            billed, and the platform reports billable table counts daily so
+            finance teams can reconcile usage against the contract.</p>`;
+            </script></body></html>

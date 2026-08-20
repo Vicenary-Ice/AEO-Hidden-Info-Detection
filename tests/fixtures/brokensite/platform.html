@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Platform — Northwind</title><meta name="description" content="The Northwind platform."></head><body><nav><a href="/">Home</a> <a href="/platform.html">Platform</a>
+    <a href="/pricing.html">Pricing</a> <a href="/docs.html">Docs</a>
+    <a href="/about.html">About</a> <a href="/specs.html">Specs</a></nav>
+            <main id="app"></main>
+            <script>
+            document.getElementById('app').innerHTML = `
+            <h1>The Northwind Platform</h1>
+            <p>Northwind is a data observability platform for engineering teams
+            running high-volume pipelines. It monitors freshness, volume, schema
+            and distribution across every table in your warehouse.</p>
+            <h2>Pipeline monitoring</h2>
+            <p>Northwind connects to Snowflake, BigQuery, Databricks and Redshift
+            and profiles every table on a rolling schedule. Anomalies are detected
+            against a learned baseline rather than static thresholds.</p>
+            <h2>Incident routing</h2>
+            <p>When an anomaly clears the confidence threshold, Northwind opens an
+            incident, attaches the affected downstream assets from the lineage
+            graph, and routes it to the owning team in Slack or PagerDuty.</p>
+            <h2>Lineage</h2>
+            <p>Column-level lineage is parsed directly from query logs, so it stays
+            accurate without manual annotation. Engineers can trace any dashboard
+            back to the source tables that feed it.</p>
+            <h2>Deployment</h2>
+            <p>Northwind runs as a managed service or in your own VPC. The VPC
+            deployment is used by teams with data residency requirements and never
+            moves customer data outside the account boundary.</p>`;
+            </script></body></html>
