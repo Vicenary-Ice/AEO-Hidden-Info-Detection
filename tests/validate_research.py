@@ -122,6 +122,9 @@ def main() -> int:
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "sync_web_profiles.py"), "--check"],
                        capture_output=True, text=True)
     check(r.returncode == 0, "web/index.html carries the same industry profiles as industries.json")
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_industry_docs.py"), "--check"],
+                       capture_output=True, text=True)
+    check(r.returncode == 0, "knowledge/industries pages are current")
 
     print("\nweb tool (headless browser): import and the same prompt builder")
     try:

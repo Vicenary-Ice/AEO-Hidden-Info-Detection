@@ -1,0 +1,4 @@
+id,stage,prompt,names_company,feeds,sources,from
+P-1a2b,Problem,How long should contract review take for a startup?,,speed,3,"Google autocomplete: contract review | r/startups thread | rival.com FAQ"
+C-9f3e,Comparing,Best AI law firms for startups 2026,,list,2,"Google autocomplete: best ai law firms | g2.com category page"
+V-4c7d,Checking,How much does Acme cost per contract?,yes,pricing,1,"Google autocomplete: acme pricing"
