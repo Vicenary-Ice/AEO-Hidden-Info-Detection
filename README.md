@@ -1,6 +1,21 @@
 # aeo-audit
 
-Checks whether AI systems can read a website, collects what buyers ask about a company, runs those questions through AI assistants, and turns the answers into a content plan.
+An end-to-end Answer Engine Optimization (AEO) toolkit. AEO is the work of getting a company named and cited when buyers ask ChatGPT, Claude, Gemini or Perplexity a question, the way SEO is the work of ranking in search results.
+
+It covers both halves of the problem:
+
+- **What AI agents can see on your website.** It crawls the site the way AI crawlers do, finds the content they cannot read, and gives the cause and the fix for each problem.
+- **What AI assistants say when buyers ask.** It reads your online footprint and what people in your industry are asking, builds realistic buyer prompts from that live data, runs them through the models with web search on, and records who gets named and which pages get cited. The results become a plan for what to fix and publish, on your site and off it.
+
+## Pipeline
+
+```
+1. audit      crawl the site as an AI crawler         ->  what agents cannot read, and the fix
+2. research   live footprint + industry questions     ->  raw buyer questions, company facts
+3. prompts    clean, dedupe, score, classify          ->  buyer prompts, each traced to its sources
+4. answers    prompts through 4 models, search on     ->  answers, cited URLs, model search queries
+5. web tool   citation analysis                       ->  content plan with a baseline per piece
+```
 
 ## Install
 
@@ -21,7 +36,7 @@ playwright install chromium      # not needed if you use --firecrawl
 
 Model names can be overridden with `AEO_OPENAI_MODEL`, `AEO_ANTHROPIC_MODEL`, `AEO_GEMINI_MODEL`, `AEO_PERPLEXITY_MODEL`.
 
-## `audit`: what AI crawlers can read
+## 1. Agent visibility audit: `audit`
 
 ```bash
 python -m aeoaudit.cli audit example.com
@@ -29,12 +44,14 @@ python -m aeoaudit.cli audit example.com --firecrawl -n 100 --workers 5
 python -m aeoaudit.cli selftest --firecrawl      # check the Firecrawl key first
 ```
 
-- Fetches every page twice, once as an AI crawler with no JavaScript and once in a real browser, and quotes the text only the browser sees.
-- Requests the site as GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot, Google-Extended, Bingbot and CCBot to find blocks in robots.txt and blocks by the server or CDN.
-- Finds PDFs with no HTML version and specs, pricing or comparisons embedded in images.
-- Checks heading structure, section length, quotable formats, Organization schema, titles, meta descriptions and the sitemap.
-- With `--firecrawl`: maps every URL on the site, reads PDF contents and counts their words, and can use `--proxy stealth` on bot-protected sites.
-- Writes an HTML report and a JSON file to `reports/`. Each finding has a code, severity, funnel stage, evidence, fix, confidence and effort.
+Every page is fetched twice. The first fetch is a plain HTTP request with an AI crawler's user-agent and no JavaScript, which is what a retrieval crawler receives. The second is a full browser render, which is what a person sees. Text that is in the second and missing from the first is invisible to AI systems, and the report quotes it.
+
+The audit also requests the site under nine crawler identities (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot, Google-Extended, Bingbot, CCBot) and compares each response with a normal browser request. That catches crawlers disallowed in robots.txt, and crawlers refused by the server or CDN while robots.txt says they are welcome.
+
+It then checks for facts locked in formats models cannot use (PDFs with no HTML version; specs, pricing or comparisons inside images), page structure that retrieves badly (no headings, broken hierarchy, overlong sections, nothing quotable), and missing identity signals (Organization schema, titles, meta descriptions, sitemap).
+
+- With `--firecrawl`: maps every URL on the site instead of following links from the homepage, reads PDF contents and counts their words, and can use `--proxy stealth` on bot-protected sites.
+- Writes an HTML report and a JSON file to `reports/`. Each finding has a stable code, a severity, the citation-funnel stage it breaks, the evidence, the fix, a confidence and an effort estimate.
 - `python verify.py reports/<site>.json` re-fetches the pages independently and confirms the JavaScript-only findings.
 
 | Code | Detects | Severity |
@@ -60,7 +77,7 @@ python -m aeoaudit.cli selftest --firecrawl      # check the Firecrawl key first
 
 Options: `-n` pages (default 25), `--workers`, `--delay`, `--no-render`, `--max-map`, `--max-pdfs`, `--no-pdfs`, `--json-only`, `--no-cache`, `-o` output directory.
 
-## `research`: what buyers ask, collected live
+## 2. Live research: `research`
 
 ```bash
 python -m aeoaudit.cli research acme.com \
@@ -69,27 +86,26 @@ python -m aeoaudit.cli research acme.com \
 python -m aeoaudit.cli research acme.com --firecrawl ...
 ```
 
-Collects, with no API key:
+Collects two kinds of live data about the company.
+
+**Online footprint**
 
 - The company's site: homepage plus pricing, FAQ, about, security, comparison and customer pages.
 - Each competitor's site: the same kinds of page.
-- Google, Bing and DuckDuckGo autocomplete for the category, the job, the company and each competitor.
+- Google News: which outlets cover the company and each competitor.
+- Wikipedia: other entities that share the company's name, which models can confuse it with.
+- With `--firecrawl`: a site-restricted search of the industry's directories, review sites, press and forums, recording whether the company is listed on each. It also reads the top results and the pages that rank for `best <category>`.
+
+**What buyers are asking**
+
+- Google, Bing and DuckDuckGo autocomplete, seeded with the category, the job, the company and each competitor, and expanded with question words (`--depth` controls how far).
 - Reddit search results and the comments of the top threads.
 - Hacker News stories (software, developer tools, security, finance, other) and Stack Overflow questions (developer tools).
-- Google News: which outlets cover the company and each competitor.
-- Wikipedia: other things that share the company's name.
+- The questions on the company's and competitors' own FAQ and pricing pages.
 
-With `--firecrawl`, also:
+Which sources are searched depends on the industry (see [Industry profiles](#industry-profiles)). The industry and the category are detected from the site's own text when they are not given.
 
-- Searches the industry's directories, review sites, press and forums, and records whether the company is listed on each.
-- Reads the top results and the pages that rank for `best <category>`.
-
-From what it collects, it:
-
-- Detects the industry and the category from the site when they are not given.
-- Extracts the prices, times, customer counts and founding year the company states on its own pages.
-- Suggests competitors from `<company> vs` autocomplete results.
-- Builds a prompt set (default 30) across four buyer stages: problem, exploring, comparing, checking. Every prompt lists the pages it came from. Prompts that name the company are flagged.
+It also extracts the facts the company states about itself (prices, times, customer counts, founding year), as the reference for checking what the models say, and suggests competitors from `<company> vs` autocomplete results.
 
 Writes to `reports/<site>-research/`: `research.json`, `prompts.json`, `prompts.csv`, `research.md`.
 
@@ -97,38 +113,71 @@ Options: `--name`, `--industry`, `--category`, `--job`, `--buyer`, `--roles`, `-
 
 Requests are paced per host, cached for 12 hours in `.aeocache/research/`, and obey robots.txt for web pages.
 
-## `answers`: run the prompts through AI assistants
+## 3. Prompt generation
+
+Prompts are built from the collected data, not from templates. `research` does this automatically, and the web tool runs the same algorithm on research captured by hand.
+
+1. **Extract** every question, question-style heading and search suggestion.
+2. **Clean** them, and drop questions from pages and forums that contain no category, job, company or industry term. Search suggestions are kept because the search engine already tied them to the seed.
+3. **Merge** near-duplicates across sources (Jaccard similarity of 0.6 or more on stemmed tokens).
+4. **Score** each one by source type and by how many independent sources ask it. Autocomplete suggestions are also weighted by their rank.
+5. **Classify** each into a buyer stage (problem, exploring, comparing, checking) and tag it with the content it maps to: cost, pricing, comparison, alternatives, reviews, trust, quality and so on.
+6. **Select** by stage quota (25% problem, 20% exploring, 30% comparing, 25% checking; default 30 prompts) so the set covers the whole buying journey.
+
+Every prompt keeps the list of pages it came from. Prompts that name the company are flagged, so visibility on prompts that do not name it can be scored separately.
+
+## 4. Model runs: `answers`
 
 ```bash
 python -m aeoaudit.cli answers reports/acme-com-research/prompts.json --rounds 3
 python -m aeoaudit.cli answers .../prompts.json --engines Claude,Perplexity --limit 5
 ```
 
-- Runs every prompt with web search on through ChatGPT, Claude, Gemini and Perplexity, for each one whose API key is set.
-- Records the answer and the URLs it cited, plus the searches the model ran (ChatGPT, Claude, Gemini).
+Sends every prompt to each model whose API key is set, with live web search enabled:
+
+| Assistant | API call |
+|---|---|
+| ChatGPT | OpenAI Responses API with the `web_search` tool |
+| Claude | Anthropic Messages API with the web search tool |
+| Gemini | `generateContent` with Google Search grounding |
+| Perplexity | Sonar chat completions |
+
+- Records the answer text and the URLs the model cited, plus the search queries the model issued (ChatGPT, Claude, Gemini).
+- `--rounds` repeats every prompt, because the same prompt cites different sources on different runs.
 - Writes `answers.json`.
 - Writes `paste-pack.md` for assistants without a key: every prompt with a link to run it by hand in the app.
 
-## Web tool: analysis and content plan
+## 5. Citation analysis and content plan: web tool
 
 Open `web/index.html` in a browser. It needs no server and keeps its data in the browser.
 
-- **Imports** `research.json`, `prompts.json` and `answers.json` from the commands above. Also accepts answers pasted one at a time, or in bulk as JSON or CSV.
-- **Collects research by hand:** a bookmarklet captures the questions, headings, related searches and passages on any page you open. Also imports Search Console and keyword CSVs, saved HTML and pasted notes, and builds the prompt set from them the same way `research` does.
-- **Edits prompts:** change, add, delete, restage.
-- **Guides a manual run:** one prompt at a time, with a copy button and a link that opens ChatGPT, Claude or Perplexity with the prompt filled in.
-- **Analysis:**
-  - share of answers that name the company and each competitor, on prompts that do not name the company
-  - the same by buyer stage and by assistant
-  - answers that name a competitor and not the company
-  - where cited links point: the company's site, competitors, directories and reviews, press, forums, video, authorities, marketplaces, profiles
-  - most-cited sites and pages, with page type
-  - prompts where the company is never named, and who is named instead
-  - prices and times quoted about the company
-  - the searches the assistants ran, with the share that include a year or ask about price
-  - how many cited sites recur across rounds
-- **Content plan:** up to 23 pieces in five workstreams (comparison pages, price and cost, buyer problem guides, facts about the company, off-site), each with what, why, how and a baseline from the run. Also rules for every piece, decisions to make first, three phases, and a measurement plan. With `research.json` loaded, the plan also names the directories the company is missing from, the outlets that cover it, prices quoted in answers that its site does not state, and name collisions.
-- **Exports:** copies the plan as Markdown and the whole audit as JSON. A saved audit JSON can be reopened.
+It loads the research and the answers, extracts every cited URL, and classifies each one by source type: the company's site, competitors, directories and reviews, press, forums, video, authorities, marketplaces, company profiles, other.
+
+**Analysis**
+
+- Share of answers that name the company and each competitor, on prompts that do not name the company.
+- The same by buyer stage and by assistant.
+- Answers that name a competitor and not the company.
+- Where cited links point, by source type, in answers about the company and in all answers.
+- Most-cited sites and pages, with page type (best-of list, head-to-head, alternatives, pricing, reviews, thread, video).
+- Prompts where the company is never named, who is named instead, and the page cited most.
+- Prices and times the models quote about the company.
+- The searches the models ran, with the share that include a year or ask about price.
+- How many cited sites recur across rounds.
+
+**Content plan**
+
+- Up to 23 pieces in five workstreams: comparison pages, price and cost, buyer problem guides, facts about the company, off-site (directories, profiles, reviews, press, forums).
+- Each piece states what to build, why (the numbers from the run), how, and its baseline: how often the company is named now on the prompts the piece targets.
+- With `research.json` loaded, the plan also names the directories the company is missing from, the outlets that cover it, prices quoted in answers that its own site does not state, and name collisions.
+- Also: rules for every piece, decisions to make first, three phases, and a measurement method (rerun the same prompts after each change and compare with prompts no change targeted).
+
+**Also in the web tool**
+
+- Collecting research by hand: a bookmarklet captures the questions, headings, related searches and passages on any page you open. It also imports Search Console and keyword CSVs, saved HTML and pasted notes.
+- Editing prompts: change, add, delete, restage.
+- A guided manual run: one prompt at a time, with a copy button and a link that opens ChatGPT, Claude or Perplexity with the prompt filled in. Answers can be pasted one at a time, or imported in bulk as JSON or CSV.
+- Exports: copies the plan as Markdown and the whole audit as JSON. A saved audit JSON can be reopened.
 
 ## Industry profiles
 
