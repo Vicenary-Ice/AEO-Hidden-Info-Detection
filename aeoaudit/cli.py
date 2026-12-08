@@ -103,6 +103,80 @@ def cmd_audit(args) -> int:
     return 0
 
 
+def _company(args):
+    from .research.profiles import Company, Competitor, reg_domain
+
+    domain = reg_domain(args.url)
+    name = args.name or domain.split(".")[0].replace("-", " ").title()
+    comps = []
+    for raw in args.competitor or []:
+        nm, _, dom = raw.partition("=")
+        comps.append(Competitor(nm.strip(), reg_domain(dom) if dom.strip() else ""))
+    return Company(
+        name=name, domain=domain, industry=args.industry, category=args.category or "",
+        job=args.job or "", buyer=args.buyer or "", roles=args.roles or "", region=args.region or "",
+        aliases=args.alias or [], topic=args.topic or [], competitors=comps,
+        market=args.market, language=args.language,
+    )
+
+
+def cmd_research(args) -> int:
+    from .research.prompts import coverage
+    from .research.run import Options, research, write_outputs
+
+    co = _company(args)
+    fc = _make_firecrawl(args) if args.firecrawl else None
+    opts = Options(pages=args.pages, prompts=args.prompts, depth=args.depth, suggest=not args.no_suggest,
+                   reddit=not args.no_reddit, hn=not args.no_hn, news=not args.no_news, firecrawl=fc,
+                   cache=not args.no_cache, verbose=not args.quiet, out=Path(args.out))
+    bundle = research(co, opts)
+    d = write_outputs(bundle, Path(args.out))
+    cov = coverage(bundle["prompts"])
+    print(f"\n  {len(bundle['captures'])} captures, {bundle['candidates']} buyer questions and searches, "
+          f"{len(bundle['prompts'])} prompts")
+    print("  " + " · ".join(f"{k} {v}" for k, v in cov.items()))
+    if bundle["suggested_competitors"]:
+        print("  Autocomplete suggests these competitors: " + ", ".join(bundle["suggested_competitors"]))
+    for n in bundle["notes"]:
+        print(f"  · {n}")
+    print(f"\n  {d / 'research.json'}   upload into web/index.html (Research step)")
+    print(f"  {d / 'prompts.json'}    run with: python -m aeoaudit.cli answers {d / 'prompts.json'}")
+    print(f"  {d / 'research.md'}\n")
+    return 0 if bundle["captures"] else 1
+
+
+def cmd_answers(args) -> int:
+    import json
+
+    from .research.engines import ENGINES, paste_pack, run
+    from .research.net import Net, NetConfig
+
+    src = Path(args.prompts)
+    data = json.loads(src.read_text(encoding="utf-8"))
+    prompts = data.get("prompts", []) if isinstance(data, dict) else data
+    if args.limit:
+        prompts = prompts[: args.limit]
+    if not prompts:
+        print("\n  No prompts in that file.\n", file=sys.stderr)
+        return 1
+    only = [e.strip() for e in args.engines.split(",")] if args.engines else None
+    net = Net(NetConfig(cache_dir=None, min_interval=0.3))
+    with_keys = [E(net).label for E in ENGINES if E(net).available and (not only or E.label.lower() in [o.lower() for o in only])]
+    print(f"\n  {len(prompts)} prompts x {args.rounds} rounds on: {', '.join(with_keys) or 'no engine (no API keys set)'}")
+    answers, missing, errors = run(net, prompts, args.rounds, only, verbose=not args.quiet)
+    out = src.parent
+    (out / "answers.json").write_text(json.dumps(answers, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"\n  {len(answers)} answers  ->  {out / 'answers.json'}   (web tool: Run step, Import answers in bulk)")
+    if missing:
+        (out / "paste-pack.md").write_text(paste_pack(prompts, missing, args.rounds), encoding="utf-8")
+        print(f"  No API key for {', '.join(missing)}  ->  {out / 'paste-pack.md'} to run them by hand")
+        print("  Keys: OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, PERPLEXITY_API_KEY")
+    if errors:
+        print(f"  {len(errors)} calls failed; first: {errors[0][:160]}")
+    print()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="aeo-audit",
@@ -142,6 +216,42 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("-q", "--quiet", action="store_true")
     add_firecrawl_flags(audit)
 
+    res = sub.add_parser("research", help="Collect live buyer questions and facts; build the prompt set")
+    res.add_argument("url", help="The company's website")
+    res.add_argument("--name", help="Company name (default: from the domain)")
+    res.add_argument("--industry", default="auto",
+                     help="Industry profile key (legal, saas, dev, shop, health, fin, local, travel, estate, "
+                          "edu, agency, food, sec, other) or auto (default)")
+    res.add_argument("--category", help='What buyers call it, e.g. "AI law firm"')
+    res.add_argument("--job", help='The job it does, e.g. "contract review"')
+    res.add_argument("--buyer", help='The main buyer, e.g. "startup"')
+    res.add_argument("--roles", help="Other buyer roles, comma separated")
+    res.add_argument("--region", help='For local businesses, e.g. "in Austin"')
+    res.add_argument("--alias", action="append", help="Other names the company goes by (repeatable)")
+    res.add_argument("--topic", action="append", help="Topic words that keep research relevant (repeatable)")
+    res.add_argument("--competitor", action="append", metavar="NAME=DOMAIN",
+                     help='A competitor, e.g. "Arceus=arceus.legal" (repeatable)')
+    res.add_argument("--prompts", type=int, default=30, help="Prompts to pick (default: 30)")
+    res.add_argument("--pages", type=int, default=15, help="Own-site pages to read (default: 15)")
+    res.add_argument("--depth", choices=["light", "normal", "deep"], default="normal",
+                     help="How far to expand autocomplete seeds (default: normal)")
+    res.add_argument("--market", default="us", help="Country code for search (default: us)")
+    res.add_argument("--language", default="en", help="Language code (default: en)")
+    res.add_argument("--no-suggest", action="store_true", help="Skip autocomplete")
+    res.add_argument("--no-reddit", action="store_true", help="Skip Reddit")
+    res.add_argument("--no-hn", action="store_true", help="Skip Hacker News")
+    res.add_argument("--no-news", action="store_true", help="Skip Google News")
+    res.add_argument("-o", "--out", default="reports", help="Output directory")
+    res.add_argument("-q", "--quiet", action="store_true")
+    add_firecrawl_flags(res)
+
+    ans = sub.add_parser("answers", help="Run the prompts through AI models whose API keys are set")
+    ans.add_argument("prompts", help="prompts.json or research.json from the research command")
+    ans.add_argument("--rounds", type=int, default=1, help="Rounds per prompt (default: 1; 3 shows the noise)")
+    ans.add_argument("--engines", help="Comma-separated subset: ChatGPT,Claude,Gemini,Perplexity")
+    ans.add_argument("--limit", type=int, default=0, help="Only the first N prompts (for a cheap test)")
+    ans.add_argument("-q", "--quiet", action="store_true")
+
     test = sub.add_parser("selftest", help="Verify the Firecrawl key and endpoints")
     test.add_argument("--url", default="https://example.com",
                       help="URL to test against (default: https://example.com)")
@@ -153,7 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     # Allow the bare form: `aeo-audit example.com`
-    if argv and argv[0] not in ("audit", "selftest", "-h", "--help"):
+    if argv and argv[0] not in ("audit", "research", "answers", "selftest", "-h", "--help"):
         argv.insert(0, "audit")
 
     args = build_parser().parse_args(argv)
@@ -161,6 +271,10 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_selftest(args)
     if args.command == "audit":
         return cmd_audit(args)
+    if args.command == "research":
+        return cmd_research(args)
+    if args.command == "answers":
+        return cmd_answers(args)
     build_parser().print_help()
     return 1
 

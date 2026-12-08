@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Search Visibility Audit</title>
+<meta name="claude:search" content="A browser tool that audits how often AI assistants such as ChatGPT, Claude, Gemini and Perplexity name a company and cite its website, then turns the results into a content plan. You enter a company, its industry and competitors; it writes buyer prompts, lists the sources that industry relies on, guides you through running the prompts and pasting answers, and computes mention rates, citation sources and gaps. Also known as an AEO, GEO or LLM visibility audit.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a measuring instrument for marketing work; calm, exact, no hype.
+   IDEA: a precision gauge: one long scale shows where a company sits against rivals in AI answers.
+   PICTURE: the share-of-voice scale with an orange pointer for you and ticks for each rival.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist 500 + Geist.
+   LAYOUT: readout and scale on top, step tabs below, each step one calm working column. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#e9eaec);--mute:light-dark(#5b5f66,#9a9ea6);--card:light-dark(#f7f7f8,#1c1d21);--line:light-dark(#cdd0d5,#2d2f35);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#ffe3d6,#3a1d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-weight:500;line-height:1.1;text-wrap:balance;margin:0 0 .5em}h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:24px;margin-top:1.4em}h3{font-size:18px;margin-top:1.2em}
+p{margin:.4em 0 .8em;max-width:70ch}p,li,td,h2,h3{overflow-wrap:break-word}a{color:var(--acc2)}small,.mute{color:var(--mute)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri,.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}textarea{min-height:90px;resize:vertical}label{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--mute)}td.n,th.n{text-align:right;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;overflow-wrap:anywhere;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line)}.top .wrap{display:grid;gap:8px}
+.readout{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}.big{font-size:clamp(40px,7vw,64px);font-weight:500;line-height:1;color:var(--ink)}.big b{color:var(--acc);font-weight:500}
+.demo{font-size:13px;color:var(--mute);margin:0}
+#scale{min-height:170px}
+</style>
+<header class="band top"><div class="wrap">
+  <h1 id="ttl">AI search visibility audit</h1>
+  <p class="mute" id="sub">How often AI assistants name a company and cite its site, and what to publish next. No account, no keys: you collect what buyers ask and run the prompts; the tool builds the prompts, counts and writes the plan.</p>
+  <div class="readout"><span class="big" id="rd1">–</span><span id="rd2" class="mute"></span></div>
+  <div class="fig" id="scale"><svg id="scaleSvg" role="img" aria-label="Share of unbranded answers that name each company"></svg></div>
+  <p class="demo" id="demoNote"></p>
+</div></header>
+
+<style>
+nav.steps{position:relative;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}nav.steps .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav.steps a{flex:none;padding:10px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}
+nav.steps a[aria-current=page]{background:var(--ink);color:var(--bg)}nav.steps a i{font-style:normal;color:var(--mute);font-size:13px}nav.steps a[aria-current=page] i{color:inherit;opacity:.7}
+@media(min-width:900px){nav.steps{position:sticky;top:0}}
+</style>
+<nav class="steps" aria-label="Steps"><div class="wrap">
+  <a href="#setup"><i>1</i>Setup</a><a href="#research"><i>2</i>Research</a><a href="#prompts"><i>3</i>Prompts</a><a href="#sources"><i>4</i>Sources</a><a href="#run"><i>5</i>Run</a><a href="#analysis"><i>6</i>Analysis</a><a href="#plan"><i>7</i>Plan</a>
+</div></nav>
+
+<style>
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.chip{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;white-space:nowrap}.chip.hot{background:var(--soft);border-color:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.kpi b{display:block;font-size:30px;font-weight:500;line-height:1.1}.kpi span{font-size:14px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}.bar div{height:14px;background:var(--line);border-radius:3px;overflow:hidden}.bar div i{display:block;height:100%;background:var(--ink)}.bar.me div i{background:var(--acc)}.bar em{font-style:normal;text-align:right;white-space:nowrap}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.5em;font-size:14px}}
+.empty{padding:28px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+</style>
+
+<!-- STEP 1 -->
+<section class="view band" id="v-setup"><div class="wrap">
+  <h2>Setup</h2>
+  <p>Describe the company the way a buyer would. The industry picks the sources to check and the prompts to start from; you can edit everything later.</p>
+  <form id="setupForm" class="grid2" autocomplete="off">
+    <div>
+      <label for="f-name">Company name</label><input id="f-name" required>
+      <label for="f-domain">Website domain</label><input id="f-domain" placeholder="example.com">
+      <label for="f-aliases">Other names it goes by <small>(comma separated)</small></label><input id="f-aliases" placeholder="Legal name, product name">
+      <label for="f-desc">What it sells, in one line</label><input id="f-desc" placeholder="Flat-fee contract review for startups">
+      <div id="indHint" class="row"></div>
+      <label for="f-ind">Industry</label><select id="f-ind"></select>
+      <label for="f-comp">Competitors <small>(one per line: Name, domain)</small></label><textarea id="f-comp" placeholder="Rival One, rivalone.com&#10;Rival Two, rivaltwo.com"></textarea>
+    </div>
+    <div>
+      <label for="f-cat">Category buyers search for</label><input id="f-cat">
+      <label for="f-job">The job or problem it solves</label><input id="f-job">
+      <label for="f-buyer">Main buyer</label><input id="f-buyer">
+      <label for="f-roles">Other buyer roles <small>(comma separated)</small></label><input id="f-roles">
+      <label for="f-region">Place, if local <small>(e.g. "in Austin")</small></label><input id="f-region">
+      <label for="f-topic">Topic words to keep <small>(optional; research without one of these words, the category, the job or a company name is set aside)</small></label><input id="f-topic" placeholder="redlines, NDA, MSA">
+      <label>AI assistants to test</label><div id="f-models" class="row"></div>
+      <label for="f-rounds">Rounds per prompt</label><select id="f-rounds"><option value="1">1 round (quick first pass)</option><option value="2">2 rounds</option><option value="3">3 rounds (answers vary run to run)</option></select>
+      <p class="mute" id="effort"></p>
+    </div>
+  </form>
+  <div class="row"><button class="pri" id="genBtn" type="button">Save and start research</button><button id="newBtn" type="button">Start a new audit</button><span id="setupMsg" class="mute" role="status"></span></div>
+</div></section>
+
+<!-- RESEARCH -->
+<style>
+.bm{background:var(--acc);color:#fff;border-color:var(--acc);cursor:grab}.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:12px 0}.steps3>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.steps3 b{display:block;margin-bottom:4px}
+.ok{color:var(--acc2);font-weight:600;white-space:nowrap}.phr{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<section class="view band" id="v-research"><div class="wrap">
+  <h2>Research: what buyers actually ask</h2>
+  <p>The prompts are built from material collected on real pages: Google's "People also ask" and related searches, forum threads, review sites, competitors' FAQs, and your own search data. This page has no server and cannot fetch other sites itself, so a bookmark does the capturing in your browser and you paste the result here.</p>
+  <div class="note"><b>Fastest: collect live with the research command.</b> From the repo, run <code>python -m aeoaudit.cli research yoursite.com --competitor "Rival=rival.com"</code> (add <code>--firecrawl</code> if FIRECRAWL_API_KEY is set). It reads your site and competitors', search autocomplete, Reddit, Hacker News and Google News, then writes <code>research.json</code>. Upload that file below: it fills Setup, the research and the prompts. Without a terminal, capture pages by hand:</div>
+  <div class="steps3">
+    <div><b>1. Add the capture button</b>Drag <a id="bm" class="btn bm" href="#">Capture for audit</a> to your bookmarks bar. If dragging does nothing, <button type="button" id="cpBm" style="min-height:36px;padding:0 10px">copy its code</button> and paste it as a new bookmark's address. Desktop browsers only.</div>
+    <div><b>2. Capture each place below</b>Open a link, press the bookmark. A box appears and the page's questions, headings, related searches and passages are copied.</div>
+    <div><b>3. Paste here</b>Paste into the box under "Add what you collected". Keyword exports (Search Console, keyword tools) and saved pages work too.</div>
+  </div>
+  <h3>Places to collect from</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Where</th><th>Search or page</th><th>What it gives</th><th>Collected</th></tr></thead><tbody id="places"></tbody></table></div>
+  <h3>Add what you collected</h3>
+  <label for="resIn">Paste a capture, a keyword list (CSV with a query or keyword column), saved page HTML, or notes such as sales-call questions</label>
+  <textarea id="resIn" style="min-height:110px"></textarea>
+  <label for="resLbl">Where it is from <small>(optional; used for pasted notes and files)</small></label><input id="resLbl" placeholder="https://… or &quot;Sales call notes, Nov&quot;">
+  <div class="row"><button class="pri" type="button" id="resAdd">Add to research</button><label class="btn" for="resFile" style="margin:0">Upload files</label><input type="file" id="resFile" multiple accept=".csv,.txt,.json,.html,.htm,text/*,application/json" hidden><span id="resMsg" class="mute" role="status"></span></div>
+  <h3>Collected</h3><div id="capList"></div>
+  <h3>Phrases buyers use</h3><p class="mute">Word pairs and triples that recur across the forum, review and pasted passages. Use them in page titles and headings.</p><div class="phr" id="phr"></div>
+  <h3>Build the prompts</h3>
+  <p>Questions and searches are cleaned, merged when several pages ask the same thing, scored by how many sources ask it, sorted into buyer stages, and picked so every stage is covered.</p>
+  <div class="row"><label for="nP" style="margin:0">How many</label><select id="nP" style="width:auto"><option>20</option><option selected>30</option><option>45</option><option>69</option></select>
+   <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;min-height:44px"><input type="checkbox" id="fillT" style="width:20px;height:20px">Fill stages with no research using template prompts (marked)</label></div>
+  <div class="row"><button class="pri" type="button" id="buildP">Build prompts from research</button><span id="buildMsg" class="mute" role="status"></span></div>
+  <div id="cov"></div>
+  <details class="note" id="offBox"><summary>Set aside as off-topic</summary><p class="mute">These had none of the topic words. Add any that matter as prompts.</p><div id="offList"></div></details>
+</div></section>
+
+<!-- STEP 2 -->
+<style>.pt td:nth-child(3) input{min-width:16em}.pt select{min-width:7.5em}.del{min-height:36px;padding:0 10px}</style>
+<section class="view band" id="v-prompts"><div class="wrap">
+  <h2>Prompts</h2>
+  <p>Questions a buyer asks at each stage: <b>Problem</b> (no product in mind), <b>Exploring</b> (kinds of solution), <b>Comparing</b> (shortlists) and <b>Checking</b> (questions about a named company). Each prompt shows the pages it came from. Prompts that name the company are marked; they are counted apart, because being named when asked about yourself proves little.</p>
+  <p id="pCov" class="mute"></p>
+  <div class="row"><a class="btn" href="#research">Rebuild from research</a><button id="addP" type="button">Add a prompt</button><button id="copyP" type="button">Copy all prompts</button><button id="aiP" type="button" hidden>Write more from the research with Claude</button><button id="tplP" type="button">Use template prompts instead</button><span id="pMsg" class="mute" role="status"></span></div>
+  <div class="scroll"><table class="pt stack"><thead><tr><th>ID</th><th>Stage</th><th>Prompt</th><th>From</th><th>Feeds</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+</div></section>
+
+<!-- STEP 3 -->
+<section class="view band" id="v-sources"><div class="wrap">
+  <h2>Sources for <span id="srcInd"></span></h2>
+  <p>Where AI assistants usually find facts in this industry. The tool sorts every cited link into these groups, and each "check" link searches that site for the company so you can see what it says. Add any site the list is missing.</p>
+  <div id="srcGroups"></div>
+  <label for="f-custom">Extra sources <small>(one per line: domain, group). Groups: dir, press, forum, video, auth, market, profile</small></label>
+  <textarea id="f-custom" placeholder="ainativemap.com, dir"></textarea>
+  <div class="row"><button id="saveCustom" type="button">Save sources</button><span id="srcMsg" class="mute" role="status"></span></div>
+</div></section>
+
+<!-- STEP 4 -->
+<style>
+.ed{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.ed h3{margin-top:0}
+.ptext{font-size:18px;padding:12px;border-left:3px solid var(--acc);background:var(--bg);border-radius:0 8px 8px 0;margin:8px 0}
+.mx{border-collapse:separate;border-spacing:3px;width:auto;font-size:13px}.mx td,.mx th{border:0;padding:0 4px;text-align:center}.mx th{font-weight:500}.mx td:first-child{text-align:right;white-space:nowrap;color:var(--mute)}
+.c{width:28px;height:28px;min-height:28px;padding:0;border-radius:5px;border:1px solid var(--line);background:var(--bg)}.c.f{background:var(--ink);border-color:var(--ink)}.c.y{background:var(--acc);border-color:var(--acc)}.c.cur{outline:3px solid var(--acc);outline-offset:1px}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+</style>
+<section class="view band" id="v-run"><div class="wrap">
+  <h2>Run the prompts</h2>
+  <div class="note"><b>How to run each one.</b> Open a new chat for every prompt, with web search on and memory or personalisation off (a temporary chat works). Paste the prompt as written. Copy the whole answer <i>and its list of sources</i> into the box, so the links are counted. If the assistant shows the searches it ran, paste those too. The tool fills round 1 for every prompt before round 2, so a part-finished run is still usable.</div>
+  <div class="row"><span id="progTxt"></span></div><div class="prog"><i id="progBar" style="width:0"></i></div>
+  <div class="ed" id="editor"></div>
+  <h3>All answers</h3>
+  <p class="mute">Black: answer saved. Orange: answer names the company. Click a square to open it.</p>
+  <div class="scroll" id="matrix"></div>
+  <details class="note"><summary>Import answers in bulk</summary>
+    <p>Upload the <code>answers.json</code> that <code>python -m aeoaudit.cli answers</code> writes, or paste JSON (an array of objects) or CSV with the columns <code>prompt, model, round, answer, searches</code>. <code>prompt</code> is the prompt ID or its exact text; <code>model</code> is one of ChatGPT, Claude, Gemini, Perplexity; searches are separated by <code>|</code>.</p>
+    <textarea id="bulk" placeholder='[{"prompt":"C1","model":"ChatGPT","round":1,"answer":"...","searches":"best x 2026|x pricing"}]'></textarea>
+    <div class="row"><button id="bulkBtn" type="button">Import</button><label class="btn" for="bulkFile" style="margin:0">Upload answers.json</label><input type="file" id="bulkFile" accept=".json,.csv,application/json,text/csv" hidden><span id="bulkMsg" class="mute" role="status"></span></div>
+  </details>
+</div></section>
+
+<!-- STEP 5 -->
+<section class="view band" id="v-analysis"><div class="wrap" id="an"></div></section>
+
+<!-- STEP 6 -->
+<style>.pc{border-top:1px solid var(--line);padding-top:6px}.pc p{margin:.3em 0 .6em}.pc b{font-weight:600}.ws{margin-top:2em}</style>
+<section class="view band" id="v-plan"><div class="wrap">
+  <div class="row"><button class="pri" id="cpPlan" type="button">Copy plan as Markdown</button><button id="dlPlan" type="button" hidden>Download .md</button><button id="dlProj" type="button">Save project file</button><label class="btn" for="ldProj" style="margin:0">Open project file</label><input type="file" id="ldProj" accept=".json,application/json" hidden><span id="planMsg" class="mute" role="status"></span></div>
+  <div id="planOut"></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p class="mute" style="font-size:14px">Everything stays in this browser. Results are a snapshot of what the assistants said on the days you ran them: they show association, not proof. Rerun the same prompts after each page ships to judge it.</p></div></footer>
+
+<script>
+{
+/* ---------- data ---------- */
+const GL={own:'Your site',rival:'Competitors',dir:'Directories & reviews',press:'Press & trade media',forum:'Forums & communities',video:'Video',auth:'Authorities & reference',market:'Marketplaces & registries',profile:'Company profiles',other:'Other sites (blogs, vendors)'};
+const GENERIC={"press":["forbes.com","techcrunch.com","businessinsider.com","nytimes.com","wsj.com","reuters.com","bloomberg.com","cnbc.com","theverge.com","axios.com","ft.com","wired.com","fastcompany.com","inc.com","entrepreneur.com"],"forum":["reddit.com","quora.com","news.ycombinator.com","stackexchange.com","stackoverflow.com","medium.com","substack.com"],"video":["youtube.com","youtu.be","vimeo.com","tiktok.com"],"profile":["wikipedia.org","crunchbase.com","linkedin.com","pitchbook.com","glassdoor.com","cbinsights.com","tracxn.com","zoominfo.com"],"dir":["g2.com","trustpilot.com","bbb.org","capterra.com"]};
+const P=(o)=>o;
+const IND={
+legal:P({"n":"Legal services & legal tech","kw":["law","legal","lawyer","attorney","contract","counsel","litigation","paralegal"],"cat":"AI law firm","job":"contract review","buyer":"startup","roles":"founders, sales teams, in-house legal, procurement","g":{"dir":["g2.com","capterra.com","legaltechnologyhub.com","avvo.com","justia.com","martindale.com","lawyers.com","superlawyers.com","chambers.com","legal500.com"],"press":["abovethelaw.com","law.com","abajournal.com","artificiallawyer.com","lawnext.com","lawyerist.com","legalfutures.co.uk"],"auth":["americanbar.org","cornell.edu","nolo.com","uscourts.gov","sra.org.uk"]},"rev":"G2","metric":"turnaround","proof":["What a lawyer reviews and who is liable","Which tasks are automated, which a licensed lawyer reviews, who signs, and what insurance covers a mistake."],"trust":["Is the work covered by legal privilege?","Is client data used to train AI?","Where is data stored, and for how long?","Which security audits have been passed?","Which jurisdictions are covered?"],"comp":"Have a licensed attorney clear every claim about a named competitor under attorney advertising rules.","x":[["V","Does a lawyer actually review the work of a {cat}, and who is liable for mistakes?","proof"],["V","Is attorney-client privilege kept when I use a {cat}?","trust"],["P","A customer sent us their own contract. What should a {buyer} push back on?","situ"]]}),
+saas:P({"n":"B2B software & SaaS","kw":["software","saas","platform","crm","analytics","automation","b2b","dashboard","workflow","app"],"cat":"project management software","job":"tracking projects","buyer":"mid-size company","roles":"operations leads, IT, finance, team managers","g":{"dir":["g2.com","capterra.com","trustradius.com","getapp.com","softwareadvice.com","gartner.com","producthunt.com","saasworthy.com","sourceforge.net"],"press":["venturebeat.com","zdnet.com","techradar.com","pcmag.com","siliconangle.com"],"market":["salesforce.com","atlassian.com","apps.apple.com","zapier.com"]},"rev":"G2","metric":"setup time","proof":["Implementation, support and uptime","How long setup takes, what each support tier includes, and published uptime with its status history."],"trust":["Which security certifications (SOC 2, ISO 27001) does it hold?","Is customer data used to train AI?","Where is data hosted?","How do SSO and access controls work?","What happens to data after cancelling?"],"comp":"Check comparison claims with legal; cite each rival's own pricing page and the date it was checked.","x":[["V","How long does it take to implement {cat}?","speed"],["V","Which {cat} is SOC 2 compliant?","trust"],["C","Best {cat} for a {buyer} that integrates with the tools we already use","list"]]}),
+dev:P({"n":"Developer tools & infrastructure","kw":["api","developer","sdk","database","devops","infrastructure","cloud","open source","hosting","observability","deploy"],"cat":"developer platform","job":"deploying web apps","buyer":"engineering team","roles":"CTOs, platform engineers, indie developers","g":{"dir":["g2.com","stackshare.io","gartner.com","producthunt.com"],"press":["thenewstack.io","infoq.com","theregister.com","arstechnica.com","devops.com"],"forum":["dev.to","lobste.rs","hashnode.com"],"market":["github.com","npmjs.com","pypi.org","hub.docker.com","marketplace.visualstudio.com"]},"rev":"G2","metric":"latency","proof":["Benchmarks and limits, with method","Published performance numbers, rate limits and quotas, with a method others can reproduce."],"trust":["Which compliance reports are available?","Where do data and code run?","What is the SLA, and the incident history?","Is it open source, and under which license?","How does the bill grow with usage?"],"comp":"Publish benchmark methods and versions; never benchmark a rival without stating settings and dates.","x":[["E","Open source alternatives to {comp}","alt"],["V","How does {cat} pricing scale with usage?","cost"],["P","How do I migrate off {comp}?","situ"]]}),
+shop:P({"n":"Consumer products & DTC brands","kw":["shop","store","brand","product","apparel","skincare","beauty","mattress","furniture","gadget","consumer","ecommerce","shoes"],"cat":"running shoe","job":"running","buyer":"beginner runner","roles":"gift buyers, experienced buyers, budget shoppers","g":{"dir":["trustpilot.com","consumerreports.org","rtings.com","sitejabber.com"],"press":["goodhousekeeping.com","cnet.com","tomsguide.com","people.com","buzzfeed.com","allure.com","runnersworld.com"],"video":["instagram.com"],"market":["amazon.com","walmart.com","target.com","etsy.com","bestbuy.com","ebay.com"]},"rev":"Trustpilot","metric":"delivery time","proof":["How it is made and tested","Materials, sourcing, testing method and certifications, with numbers."],"trust":["What is the return and refund policy?","What does the warranty cover?","Where is it made?","Which safety or quality certifications does it hold?","How long does shipping take?"],"comp":"Follow FTC rules on endorsements: disclose paid, gifted or affiliate reviews.","x":[["C","Best budget {cat} in {year}","list cost"],["V","Is {co} worth the money?","reviews"],["E","What actually matters when buying a {cat}?","options"]]}),
+health:P({"n":"Healthcare & health tech","kw":["health","clinic","medical","doctor","therapy","dental","care","patient","telehealth","pharmacy","wellness","mental"],"cat":"telehealth service","job":"online therapy","buyer":"adult with anxiety","roles":"parents, employers, people with insurance, people paying cash","g":{"dir":["healthgrades.com","zocdoc.com","vitals.com","psychologytoday.com","ratemds.com"],"press":["healthline.com","verywellhealth.com","statnews.com","fiercehealthcare.com","medicalnewstoday.com","verywellmind.com"],"auth":["nih.gov","cdc.gov","medlineplus.gov","fda.gov","cms.gov","mayoclinic.org","clevelandclinic.org","webmd.com","nhs.uk","who.int"]},"rev":"Healthgrades","metric":"wait time","proof":["Who provides care, and clinical oversight","Clinician credentials, where they are licensed, what is automated, and when care moves to in person."],"trust":["Is the service HIPAA compliant?","Which insurance plans are accepted?","Who can see my health data?","Which states or countries are covered?","What happens in an emergency?"],"comp":"Have a licensed clinician review every health claim; make no outcome promises and follow privacy rules for patient stories.","x":[["V","Does insurance cover {cat}?","cost"],["V","Are the clinicians at {co} licensed?","proof"],["P","When should I see someone in person instead of using a {cat}?","situ"]]}),
+fin:P({"n":"Financial services & fintech","kw":["bank","finance","fintech","loan","credit","insurance","invest","payments","payroll","accounting","tax","wealth","mortgage","card"],"cat":"business bank account","job":"business banking","buyer":"small business","roles":"founders, finance leads, freelancers","g":{"dir":["nerdwallet.com","bankrate.com","wallethub.com","g2.com","trustpilot.com"],"press":["investopedia.com","fool.com","kiplinger.com","finextra.com","americanbanker.com","marketwatch.com"],"forum":["bogleheads.org"],"auth":["consumerfinance.gov","sec.gov","finra.org","fdic.gov","irs.gov","federalreserve.gov","fca.org.uk"]},"rev":"Trustpilot","metric":"approval time","proof":["Fees, regulation and how money is protected","Every fee, the licensed or partner bank, deposit insurance, and how disputes are handled."],"trust":["Is my money insured, and by whom?","Which entity is licensed or regulated?","How is my data shared?","Which fees apply, and when?","How are fraud and disputes handled?"],"comp":"Have compliance review every rate, fee and comparison claim; financial pages fall under advertising and disclosure rules.","x":[["V","Is {co} FDIC insured or regulated?","trust"],["V","What fees does {co} charge?","pricing"],["C","Best {cat} with no monthly fees in {year}","list cost"]]}),
+local:P({"n":"Local & home services","kw":["plumber","plumbing","roofing","cleaning","hvac","electrician","landscaping","moving","repair","contractor","salon","pest","handyman"],"cat":"plumber","job":"replacing a water heater","buyer":"homeowner","roles":"landlords, property managers, renters","g":{"dir":["yelp.com","angi.com","homeadvisor.com","thumbtack.com","bbb.org","houzz.com","porch.com","google.com"],"forum":["nextdoor.com","facebook.com"],"auth":["energystar.gov","epa.gov"]},"rev":"Google Business Profile","metric":"response time","proof":["Licenses, insurance and guarantees","License numbers, insurance, warranty terms, and how complaints are resolved."],"trust":["Are you licensed and insured?","What does the warranty cover?","Do estimates cost anything?","How fast can someone come out?","Which areas do you serve?"],"comp":"Use only real reviews and never reward positive ones; check state licensing rules on advertising.","x":[["C","Best {cat} {region}","list"],["V","How do I check a {cat}'s license and insurance?","proof"],["P","Is this an emergency? When to call a {cat} straight away","situ"]]}),
+travel:P({"n":"Travel & hospitality","kw":["hotel","travel","tour","resort","airline","vacation","booking","hostel","cruise","rental","inn"],"cat":"boutique hotel","job":"a weekend stay","buyer":"couple","roles":"families, business travellers, groups","g":{"dir":["tripadvisor.com","google.com","trustpilot.com"],"press":["cntraveler.com","travelandleisure.com","lonelyplanet.com","timeout.com","afar.com","thepointsguy.com","fodors.com"],"forum":["flyertalk.com"],"video":["instagram.com"],"market":["booking.com","expedia.com","airbnb.com","hotels.com","kayak.com","vrbo.com","getyourguide.com","viator.com"]},"rev":"Tripadvisor and Google","metric":"price per night","proof":["What a stay includes","Rooms, prices by season, what is included, accessibility and cancellation terms."],"trust":["What is the cancellation policy?","Is it accessible?","Are pets allowed?","Which fees are added at checkout?","Is it quiet and safe at night?"],"comp":"Show total prices with fees where local rules require it.","x":[["C","Best {cat} {region} for a {buyer}","list"],["V","Is {co} worth it? Honest reviews","reviews"],["E","Where to stay {region}: which area is best?","options"]]}),
+estate:P({"n":"Real estate & property","kw":["real estate","realtor","property","homes","apartment","brokerage","agent","proptech","listing"],"cat":"real estate agent","job":"selling a house","buyer":"first-time seller","roles":"buyers, investors, landlords","g":{"dir":["zillow.com","realtor.com","redfin.com","homelight.com","yelp.com","google.com"],"press":["inman.com","therealdeal.com","housingwire.com","bankrate.com","nerdwallet.com"],"forum":["biggerpockets.com"],"auth":["nar.realtor","hud.gov","consumerfinance.gov"],"market":["apartments.com","trulia.com"]},"rev":"Zillow and Google","metric":"days on market","proof":["Fees, commission and what you get","The fee or commission, the services included, and recent results with dates."],"trust":["How is commission structured?","Who represents whom?","What does the fee include?","How are offers handled?","Which licenses do agents hold?"],"comp":"Follow fair housing and broker advertising rules; state license numbers where required.","x":[["V","How much commission does {co} charge?","pricing"],["C","Best {cat} {region} {year}","list"],["P","How long does {job} take {region}?","speed"]]}),
+edu:P({"n":"Education & online learning","kw":["course","school","bootcamp","learning","education","tutoring","university","training","certification","edtech","academy"],"cat":"coding bootcamp","job":"learning to code","buyer":"career changer","roles":"students, employers paying for training, parents","g":{"dir":["coursereport.com","switchup.org","niche.com","usnews.com","classcentral.com","trustpilot.com"],"press":["insidehighered.com","edsurge.com","chronicle.com"],"auth":["ed.gov","bls.gov"],"market":["coursera.org","edx.org","udemy.com"]},"rev":"Course Report","metric":"completion rate","proof":["Outcomes, with method","Completion, job placement and salary outcomes, with the cohort, period and method."],"trust":["Is it accredited?","What are the refund terms?","How are outcomes measured?","Is financing or aid available?","Who teaches?"],"comp":"Report outcomes with cohort and method; regulators act against unsupported job or salary claims.","x":[["V","Is a {cat} worth it in {year}?","quality"],["V","What are {co}'s job placement rates?","proof"],["E","{cat} vs a college degree vs teaching yourself","options"]]}),
+agency:P({"n":"Agencies & professional services","kw":["agency","consulting","consultancy","marketing","seo","design studio","accounting firm","recruiting","staffing","advisory"],"cat":"B2B marketing agency","job":"lead generation","buyer":"SaaS company","roles":"founders, marketing leads, CMOs","g":{"dir":["clutch.co","upcity.com","designrush.com","goodfirms.co","themanifest.com","sortlist.com"],"press":["adweek.com","adage.com","marketingweek.com","searchengineland.com","marketingdive.com"],"market":["upwork.com","fiverr.com"]},"rev":"Clutch","metric":"time to first results","proof":["How we work and what it costs","Team, process, timeline, pricing model and which results are measured."],"trust":["Who will work on the account?","How is pricing structured?","How long is the contract?","Who owns the work?","How are results reported?"],"comp":"Use only named, approved client results, and give the period and baseline for every number.","x":[["V","How much does a {cat} charge per month?","cost"],["E","Should a {buyer} hire a {cat} or build a team in-house?","options"],["V","How do I vet a {cat}?","quality"]]}),
+food:P({"n":"Restaurants & food","kw":["restaurant","cafe","bar","bakery","food","dining","catering","coffee","pizza","kitchen","bistro"],"cat":"Italian restaurant","job":"a date night dinner","buyer":"couple","roles":"groups, families, tourists","g":{"dir":["yelp.com","tripadvisor.com","google.com","opentable.com","resy.com","theinfatuation.com","michelin.com"],"press":["eater.com","timeout.com","bonappetit.com","foodandwine.com"],"video":["instagram.com"],"market":["doordash.com","ubereats.com","grubhub.com"]},"rev":"Google and Yelp","metric":"price per person","proof":["Menu, prices and hours as text","The full menu with prices, hours, dietary options and booking rules as page text, not a PDF or image."],"trust":["Do you take reservations?","Which dietary needs can you meet?","Is there parking?","Is it good for groups?","Is it kid-friendly?"],"comp":"Never post or buy reviews; keep allergy statements accurate.","x":[["C","Best {cat} {region} for {job}","list"],["V","Does {co} take reservations?","proof"],["E","Where to eat {region} on a budget","cost"]]}),
+sec:P({"n":"Cybersecurity","kw":["security","cyber","siem","endpoint","firewall","identity","zero trust","threat","vulnerability","soc 2"],"cat":"endpoint security platform","job":"protecting laptops and servers","buyer":"mid-market IT team","roles":"CISOs, security analysts, IT managers","g":{"dir":["gartner.com","g2.com","peerspot.com","trustradius.com","forrester.com","capterra.com"],"press":["darkreading.com","securityweek.com","bleepingcomputer.com","csoonline.com","theregister.com","helpnetsecurity.com"],"auth":["cisa.gov","nist.gov","mitre.org","owasp.org"]},"rev":"Gartner Peer Insights","metric":"time to detect","proof":["Independent test results","Third-party test results such as MITRE ATT&CK evaluations, the detection method, and known limits."],"trust":["Which certifications (SOC 2, ISO 27001, FedRAMP) are held?","Where is telemetry stored?","How are incidents disclosed?","What is the response SLA?","Is customer data used to train models?"],"comp":"Back every detection or efficacy claim with a named, dated test, and avoid disparaging named rivals.","x":[["V","How does {co} do in independent tests?","quality"],["C","{cat} leaders according to analysts in {year}","list"],["P","How do I evaluate {cat} vendors?","quality"]]}),
+other:P({"n":"Other / general","kw":[],"cat":"service","job":"getting the job done","buyer":"small business","roles":"","g":{},"rev":"Trustpilot or Google","metric":"turnaround","proof":["How it works and what it costs","The process step by step, what is included, what costs extra, and how long it takes."],"trust":["How is my data used?","What guarantees apply?","Who does the work?","How are complaints handled?","Where do you operate?"],"comp":"Check every claim about a named competitor against that company's own pages, and date it.","x":[]})
+};
+const BASE=[
+ ['P1','P','How much does {job} cost in {year}?','cost'],['P2','P','How long should {job} take for a {buyer}?','speed'],['P3','P','What are the most common mistakes a {buyer} makes with {job}?','guide'],['P4','P','Do I need to pay a professional for {job}, or can I do it myself?','options situ'],['P5','P','What is a normal budget for {job} for a {buyer}?','cost'],
+ ['E1','E','What are the options for {job} for a {buyer} in {year}?','options'],['E2','E','What should a {buyer} look for in a {cat}?','guide quality'],['E3','E','Can I use ChatGPT or Claude for {job}? Is it safe?','ai'],['E4','E','{cat} vs the traditional way of {job}: which is better for a {buyer}?','options'],
+ ['C1','C','What are the best {cats} for a {buyer} in {year}?','list'],['C2','C','Which {cat} is the best value{rsp}?','list cost'],['C3','C','What are the best alternatives to {comp}?','list'],
+ ['V1','V','How much does {co} cost?','pricing'],['V2','V','Is {co} any good? What do customers say?','reviews'],['V3','V','What are the best alternatives to {co}?','alt'],['V4','V','Is {co} safe to trust with my data?','trust'],['V5','V','How good is a {cat} at {job} compared with the traditional way?','quality']];
+const STAGES={P:'Problem',E:'Exploring',C:'Comparing',V:'Checking'};
+const MODELS=[['ChatGPT','https://chatgpt.com/?q='],['Claude','https://claude.ai/new?q='],['Gemini','https://gemini.google.com/app'],['Perplexity','https://www.perplexity.ai/search?q=']];
+const SLD=new Set(['co.uk','org.uk','ac.uk','gov.uk','com.au','net.au','co.nz','co.jp','com.br','co.in','co.za','com.mx','com.sg']);
+const YEAR=new Date().getFullYear();
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const pct=(a,b)=>b?Math.round(100*a/b):0;const P_=(a,b)=>b?pct(a,b)+'%':'–';
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const plural=w=>/[^aeiou]y$/i.test(w)?w.slice(0,-1)+'ies':/(s|x|z|ch|sh)$/i.test(w)?w+'es':w+'s';const pl=(n,w)=>n+' '+(n===1?w:plural(w));
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function regDom(h){h=String(h||'').toLowerCase().replace(/^https?:\/\//,'').split(/[\/?#:]/)[0].replace(/^www\d*\./,'').replace(/^m\./,'');const p=h.split('.').filter(Boolean);if(p.length<2)return h;const two=p.slice(-2).join('.');return SLD.has(two)&&p.length>2?p.slice(-3).join('.'):two}
+function nameRe(list){list=list.map(s=>s.trim()).filter(s=>s.length>1);if(!list.length)return null;return new RegExp('(^|[^\\p{L}\\p{N}])('+list.map(escRe).join('|')+')(?=$|[^\\p{L}\\p{N}])','iu')}
+function urlsIn(t){const m=String(t).match(/https?:\/\/[^\s<>"'`)\]}]+/g)||[];return [...new Set(m.map(u=>u.replace(/[.,;:!?*]+$/,'')))]}
+function pageType(u){const x=u.toLowerCase();if(/youtube\.com\/watch|youtu\.be\//.test(x))return 'Video';if(/reddit\.com\/r\//.test(x))return 'Thread';if(/-vs-|\/vs\/|versus/.test(x))return 'Head-to-head';if(/alternative/.test(x))return 'Alternatives';if(/(^|[\/\-_])(best|top)([\/\-_]|$)|\d+-best|top-\d+/.test(x))return 'Best-of list';if(/compar/.test(x))return 'Comparison';if(/pric|cost|fee/.test(x))return 'Pricing or cost';if(/review/.test(x))return 'Reviews';return 'Page'}
+
+/* ---------- state ---------- */
+const KEY='aeo-audit-v1';let S=null,DEMO=false;
+const blank=()=>({v:1,setup:{name:'',domain:'',aliases:'',desc:'',ind:'other',comp:'',cat:'',job:'',buyer:'',roles:'',region:'',topic:'',models:['ChatGPT','Claude','Gemini','Perplexity'],rounds:3,custom:''},prompts:[],answers:{},research:[],extra:{},demo:false});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function fix(s){s.research=s.research||[];s.extra=s.extra||{};s.setup.topic=s.setup.topic||'';return s}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return fix(s)}catch(e){}return null}
+const ind=()=>IND[S.setup.ind]||IND.other;
+function F(){const s=S.setup,p=ind();const cat=s.cat||p.cat;return{co:s.name||'the company',cat,cats:plural(cat),job:s.job||p.job,buyer:s.buyer||p.buyer,region:s.region||'',rsp:s.region?' '+s.region:'',year:YEAR}}
+function comps(){return S.setup.comp.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.split(/\s*[,|]\s*|\s+[-–]\s+/);return{name:m[0].trim(),dom:m[1]?regDom(m[1]):''}}).filter(c=>c.name)}
+function fill(t,extra={}){const f={...F(),...extra};return t.replace(/\{(\w+)\}/g,(m,k)=>f[k]??m).replace(/\b([Aa]) (?=[aeioAEIO])/g,'$1n ').replace(/\s+/g,' ').replace(/\s([?.,])/g,'$1').trim()}
+
+function templatePrompts(){
+  const c=comps(),out=[];
+  for(const [id,st,t,tags] of BASE){
+    if(id==='C3'){if(!c.length)continue;out.push({id:'T'+id,stage:st,text:fill(t,{comp:c[0].name}),tags,origin:'template'});continue}
+    out.push({id:'T'+id,stage:st,text:fill(t),tags,origin:'template'});
+  }
+  c.slice(0,3).forEach((r,i)=>out.push({id:'TC'+(4+i),stage:'C',text:fill('{co} vs {comp}',{comp:r.name}),tags:'vs',origin:'template'}));
+  ind().x.forEach(([st,t,tags],i)=>{if(t.includes('{comp}')&&!c.length)return;out.push({id:'TX'+(i+1),stage:st,text:fill(t,{comp:c[0]?.name||''}),tags,origin:'template'})});
+  return out;
+}
+const isBr=p=>{const r=nameRe([S.setup.name,...S.setup.aliases.split(',')]);return !!(r&&r.test(p.text))};
+const akey=(pid,m,r)=>pid+'|'+m+'|'+r;
+
+/* ---------- classification ---------- */
+function domMap(){
+  const m=new Map(),p=ind();
+  for(const[g,l]of Object.entries(GENERIC))for(const d of l)m.set(d,g);
+  for(const[g,l]of Object.entries(p.g))for(const d of l)m.set(regDom(d),g);
+  for(const line of (S.setup.custom||'').split('\n')){const[a,b]=line.split(',').map(x=>x&&x.trim());if(a&&GL[b])m.set(regDom(a),b)}
+  for(const c of comps())if(c.dom)m.set(c.dom,'rival');
+  if(S.setup.domain)m.set(regDom(S.setup.domain),'own');
+  return m;
+}
+function classify(d,m){if(m.has(d))return m.get(d);if(/\.(gov|mil|edu)$|\.gov\.\w\w$|\.ac\.uk$/.test(d))return 'auth';return 'other'}
+
+/* ---------- research: capture, import, prompts ---------- */
+function CAP(d,u,ui){const T=s=>String(s||'').replace(/\s+/g,' ').trim(),X=e=>T(e.innerText||e.textContent),o={v:1,kind:'capture',url:u,title:T(d.title),at:new Date().toISOString(),q:[],h:[],s:[],t:[]},A=(a,s,m)=>{s=T(s);if(s.length>=m&&s.length<400&&a.length<400&&a.indexOf(s)<0)a.push(s)};let host='';try{host=new URL(u).hostname}catch(e){}
+d.querySelectorAll('h1,h2,h3,h4,h5,h6,summary,dt,[role=heading],[post-title]').forEach(e=>A(o.h,e.getAttribute('post-title')||X(e),6));
+d.querySelectorAll('span,div,a,p,li,button,td,label,strong,b,h2,h3,h4,summary').forEach(e=>{if(e.childElementCount>1)return;const s=X(e);if(/\?$/.test(s))A(o.q,s,10)});
+if(/(^|\.)google\./.test(host))d.querySelectorAll('a[href*="/search?"]').forEach(e=>{const s=X(e);if(s&&!/\?$/.test(s)&&s.split(' ').length>1&&s.length<90)A(o.s,s,4)});
+d.querySelectorAll('p,li,blockquote,[itemprop=reviewBody]').forEach(e=>{if(e.closest('nav,footer,header'))return;A(o.t,X(e),40)});
+o.t=o.t.slice(0,200);if(!ui)return o;
+const j=JSON.stringify(o),w=d.createElement('div'),p=d.createElement('p'),ta=d.createElement('textarea'),b=d.createElement('button');
+w.setAttribute('style','position:fixed;z-index:2147483647;top:16px;right:16px;width:min(420px,90vw);background:#fff;color:#111;border:2px solid #ff4f00;border-radius:10px;padding:12px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)');
+p.style.margin='0 0 8px';p.textContent='Audit capture: '+o.q.length+' questions, '+o.h.length+' headings, '+o.s.length+' searches, '+o.t.length+' passages.';
+ta.value=j;ta.setAttribute('style','width:100%;height:80px;font:12px monospace;color:#111;background:#fff');b.textContent='Close';b.setAttribute('style','margin-top:8px;padding:6px 14px');b.onclick=()=>w.remove();
+w.append(p,ta,b);d.body.append(w);ta.focus();ta.select();const ok=()=>{p.textContent+=' Copied: paste it into the Research step.'};
+try{navigator.clipboard.writeText(j).then(ok,()=>{try{if(d.execCommand('copy'))ok()}catch(e){}})}catch(e){try{if(d.execCommand('copy'))ok()}catch(f){}}}
+const BOOKMARK='javascript:'+encodeURIComponent('void(('+CAP.toString()+')(document,location.href,1))');
+
+const STOP=new Set('a an the and or of for to in on with is are was be do does did i we you my our your it its this that what how why when which who can should will would could at by from as about into vs than then there their them they me us get any much many more most best top not no yes if so just'.split(' '));
+const stem=w=>w.length>4?w.replace(/ies$/,'y').replace(/s$/,''):w;
+const toks=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).map(stem);
+const jac=(a,b)=>{let i=0;a.forEach(x=>{if(b.has(x))i++});return i/(a.size+b.size-i||1)};
+const hash=t=>{let h=5381;for(const ch of t.toLowerCase())h=((h<<5)+h+ch.charCodeAt(0))|0;return (h>>>0).toString(36).slice(-4)};
+const KIND={suggest:['autocomplete list','autocomplete lists'],news:['news search','news searches'],google:['Google search','Google searches'],gsc:['Search Console export','Search Console exports'],list:['keyword list','keyword lists'],forum:['forum page','forum pages'],review:['review-site page','review-site pages'],own:['page of your site','pages of your site'],rival:['competitor page','competitor pages'],web:['other web page','other web pages'],text:['set of notes','sets of notes']};
+const WT={suggest:1.4,news:0,google:1.5,gsc:1.5,list:1.3,forum:1.2,review:1,own:.8,rival:.9,web:.8,text:1};
+function srcKind(c){if(['gsc','list','text','suggest','news'].includes(c.src))return c.src;if(c.group)return {dir:'review',forum:'forum'}[c.group]||'web';const h=regDom(c.url||'');if(/^google\./.test(h))return 'google';const g=classify(h,domMap());return g==='own'?'own':g==='rival'?'rival':g==='dir'?'review':g==='forum'?'forum':'web'}
+function gq(c){try{return new URL(c.url).searchParams.get('q')||''}catch(e){return ''}}
+function srcName(c){const k=srcKind(c);if(k==='google')return 'Google: '+gq(c);if(k==='suggest'||k==='news')return c.title||KIND[k][0];if(['gsc','list','text'].includes(k))return c.title||KIND[k][0];return regDom(c.url)+(c.title?' · '+c.title.slice(0,60):'')}
+function relTerms(){const s=S.setup,f=F(),p=ind();return new Set(toks([f.cat,f.job,s.name,s.aliases,s.topic,...comps().map(c=>c.name),...p.kw].join(' ')).filter(x=>x.length>2))}
+const JUNK=/cookie|sign ?in|log ?in|subscribe|newsletter|password|javascript|privacy policy|terms of (use|service)|was this (helpful|answer)|did you mean|feedback|^(all filters|tools|safe ?search|more|images|videos|news|shopping|maps|books|flights|finance|web|short videos|forums)$/i;
+const QW=/^(how|what|why|is|are|can|could|do|does|did|should|which|who|when|where|will|would|any|anyone|best|looking for|recommend)\b/i;
+const cleanQ=x=>String(x).replace(/^\s*(\d+[.)]|[-•*]|q:|ask hn:|tell hn:)\s*/i,'').replace(/\s*[:|–-]\s*r\/\w+\s*$/i,'').replace(/\s*[|–-]\s*(reddit|quora)\s*$/i,'').replace(/\s+/g,' ').trim();
+function classifyQ(t){const l=t.toLowerCase(),me=nameRe([S.setup.name,...S.setup.aliases.split(',')]),br=!!(me&&me.test(t)),rv=comps().some(c=>{const r=nameRe([c.name]);return r&&r.test(t)}),tg=new Set(),has=re=>re.test(l);
+  if(has(/\b(cost|costs|price|prices|pricing|how much|cheap|cheaper|cheapest|free|afford|budget|fees?|rates?|expensive|per (hour|month|year|event|user|seat))\b/))tg.add(br?'pricing':'cost');
+  if(has(/\b(how long|how fast|turnaround|timeline|same day|wait time|quickly|take to)\b/))tg.add('speed');
+  if(has(/\balternatives?\b/))tg.add(br?'alt':'list');
+  if(has(/\b(vs\.?|versus|compared (to|with)|difference between)\b/))tg.add(br?'vs':rv?'list':'options');
+  if(has(/\b(best|top|recommend(ed|ation|ations)?|leading|looking for|comparison|compare|easiest)\b|^which\b|\b(moved|switch(ed)?|migrat(e|ed|ing)) (from|off)\b/))tg.add('list');
+  {const ct=new Set(toks(F().cat)),tt=new Set(toks(t));if(!br&&ct.size&&[...ct].every(x=>tt.has(x))&&!QW.test(t))tg.add('list')}
+  if(has(/\b(reviews?|legit|scam|worth it|any good|experiences? with|anyone (used|use|tried)|opinions?|complaints?)\b/))tg.add('reviews');
+  if(has(/\b(safe|secure|security|privacy|private|confidential|insured|regulated|licensed|compliant|compliance|hipaa|soc ?2|gdpr|privileged?|data stored)\b/))tg.add('trust');
+  if(!br&&has(/\b(chatgpt|gpt|claude|gemini|copilot|ai tools?|use ai|with ai)\b/))tg.add('ai');
+  if(has(/\b(should i|should we|do i need|do we need|in-house|in house|outsource|diy|myself|ourselves|instead of|build our own|hire|hiring)\b/))tg.add('options');
+  if(has(/\b(accurate|accuracy|reliable|reliability|quality|good enough|how good|effective)\b/))tg.add('quality');
+  if(has(/\b(liable|liability|guarantee|warranty|certified|credentials|qualified|who (does|reviews|checks|signs))\b/))tg.add('proof');
+  if(has(/\b(my|our|i have|we have|what if|what happens|is it normal|can i|can we)\b/))tg.add('situ');
+  if(has(/^(how (do|to|can|should)|what (is|are|does|should)|why|when)\b|\b(checklist|template|steps|guide|tips|mistakes?)\b/))tg.add('guide');
+  let st;if(br)st=tg.has('vs')?'C':'V';else if(rv||tg.has('list'))st='C';else if(tg.has('options')||tg.has('ai')||tg.has('trust'))st='E';else st='P';
+  if(!tg.size)tg.add('guide');return{stage:st,tags:[...tg].join(' '),br}}
+function research(){
+  const rel=relTerms(),G=[],off=[];
+  for(const c of S.research){const k=srcKind(c);if(!WT[k])continue;const items=[...c.q.map(x=>[x,'q']),...c.h.filter(x=>QW.test(x)||/\?$/.test(x)).map(x=>[x,'q']),...c.s.map(x=>[x,'s'])],seen=new Set();
+    for(const[raw,ty]of items){const x=cleanQ(raw),n=x.split(' ').length;if(x.length>200||n<(ty==='s'?2:3)||JUNK.test(x))continue;const tk=new Set(toks(x));if(!tk.size)continue;const key=[...tk].sort().join(' ');if(seen.has(key))continue;seen.add(key);
+      const src={url:c.url||'',title:srcName(c),kind:k};
+      if(!['google','gsc','list','suggest'].includes(k)&&![...tk].some(t=>rel.has(t))){if(!off.some(o=>o.text===x))off.push({text:x,src});continue}
+      const w=WT[k]*(c.w&&c.w[raw]?1+Math.log10(1+c.w[raw])/2:1);const g=G.find(g=>jac(g.tk,tk)>=.6);
+      if(g){if(!g.src.some(s=>s.url===src.url&&s.title===src.title)){g.src.push(src);g.score+=w}if(ty==='q'&&g.ty!=='q'){g.text=x;g.ty='q'}}else G.push({text:x,tk,ty,src:[src],score:w})}}
+  for(const g of G)Object.assign(g,classifyQ(g.text));G.sort((a,b)=>b.score-a.score||a.text.length-b.text.length);return{G,off}}
+function pickPrompts(G,N,fillT){
+  const q={P:.25,E:.2,C:.3,V:.25},out=[],used=new Set();
+  for(const st of 'PECV')G.filter(g=>g.stage===st).slice(0,Math.round(N*q[st])).forEach(g=>{out.push(g);used.add(g)});
+  for(const g of G){if(out.length>=N)break;if(!used.has(g)){out.push(g);used.add(g)}}
+  let pr=out.map(g=>({id:g.stage+'-'+hash(g.text),stage:g.stage,text:g.text,tags:g.tags,src:g.src.slice(0,6),n:g.src.length,origin:'scraped'}));
+  if(fillT){const have=new Set(pr.map(p=>p.stage));pr=pr.concat(templatePrompts().filter(t=>!have.has(t.stage)))}
+  pr=pr.concat((S.prompts||[]).filter(p=>p.origin==='manual'||p.origin==='claude'));
+  const ids=new Set();pr=pr.filter(p=>!ids.has(p.id)&&ids.add(p.id));
+  return pr.sort((a,b)=>'PECV'.indexOf(a.stage)-'PECV'.indexOf(b.stage)||(b.n||0)-(a.n||0));
+}
+function addCap(c){const S_=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').map(x=>x.slice(0,400)):[];
+  const o={v:1,kind:'capture',src:String(c.src||'').slice(0,20),group:GL[c.group]?c.group:'',url:typeof c.url==='string'?c.url.slice(0,500):'',title:String(c.title||'').slice(0,200),at:c.at||new Date().toISOString(),q:S_(c.q).slice(0,300),h:S_(c.h).slice(0,300),s:S_(c.s).slice(0,1000),t:S_(c.t).slice(0,120).map(x=>x.slice(0,300)),w:c.w&&typeof c.w==='object'?c.w:undefined};
+  const i=S.research.findIndex(x=>x.url&&x.url===o.url&&x.src===o.src);if(i>=0)S.research[i]=o;else S.research.push(o)}
+let LASTIMPORT='';
+function importBundle(j){
+  if(j.setup&&typeof j.setup==='object'){const keep=S.setup;const n=j.setup;if(!keep.name||S.demo||keep.name===n.name){for(const k of['name','domain','aliases','ind','cat','job','buyer','roles','region','topic','comp'])if(typeof n[k]==='string'&&(n[k]||!keep[k]))keep[k]=n[k];if(!IND[keep.ind])keep.ind='other'}}
+  if(S.demo){S.research=[];S.prompts=[];S.answers={};S.demo=false}
+  if(Array.isArray(j.captures))j.captures.forEach(c=>c&&c.kind==='capture'&&addCap(c));
+  if(Array.isArray(j.prompts)&&j.prompts.length){const keep=S.prompts.filter(p=>p.origin==='manual'||p.origin==='claude');S.prompts=j.prompts.filter(p=>p&&typeof p.text==='string'&&STAGES[p.stage]).map(p=>({id:String(p.id).slice(0,20),stage:p.stage,text:p.text.slice(0,300),tags:String(p.tags||classifyQ(p.text).tags),src:Array.isArray(p.src)?p.src.slice(0,6).map(x=>({url:String(x.url||''),title:String(x.title||''),kind:String(x.kind||'web')})):[],n:+p.n||1,origin:'scraped'})).concat(keep)}
+  LASTIMPORT=`Imported ${j.kind==='aeo-research'?'research.json':'prompts.json'}: ${Array.isArray(j.captures)?pl(S.research.length,'source')+', ':''}${pl(S.prompts.length,'prompt')}${j.setup?', Setup filled in':''}.`;
+  if(j.kind==='aeo-research'){const x={};for(const k of['facts','news','presence','same_name','suggested_competitors','industry','at'])if(j[k]!==undefined)x[k]=j[k];S.extra=x}
+  AC=null;return 1}
+function importText(raw,label){raw=raw.trim();if(!raw)return 0;
+  try{const j0=JSON.parse(raw);if(j0&&(j0.kind==='aeo-research'||j0.kind==='aeo-prompts'))return importBundle(j0)}catch(e){}
+  try{const j=JSON.parse(raw);const arr=Array.isArray(j)?j:[j];let n=0;for(const c of arr)if(c&&c.kind==='capture'){addCap(c);n++}if(n)return n}catch(e){}
+  const lines=raw.split(/\r?\n/);
+  if(lines.length>1&&/,|\t/.test(lines[0])&&!/<html|<body/i.test(raw)){const rows=lines[0].includes('\t')&&!lines[0].includes(',')?lines.map(l=>l.split('\t')):parseCSV(raw),h=rows[0].map(x=>x.trim().toLowerCase());const qi=h.findIndex(x=>/^(top )?quer(y|ies)$|keyword|question|search term|^query$/.test(x));
+    if(qi>=0){const ii=h.findIndex(x=>/impression|volume/.test(x));const rs=rows.slice(1).filter(r=>r[qi]&&r[qi].trim());const w={};rs.forEach(r=>{w[r[qi].trim()]=ii>=0?parseFloat(String(r[ii]).replace(/[,\s]/g,''))||0:0});
+      addCap({src:h.some(x=>/impression/.test(x))?'gsc':'list',url:'',title:label||(h.some(x=>/impression/.test(x))?'Search Console queries':'Keyword list'),s:rs.map(r=>r[qi].trim()),q:[],h:[],t:[],w});return 1}}
+  if(/<(html|body|div|p)\b/i.test(raw)){const doc=new DOMParser().parseFromString(raw,'text/html');const c=CAP(doc,/^https?:/.test(label)?label:'',0);if(!/^https?:/.test(label)&&label)c.title=label;addCap(c);return 1}
+  const q=[],t=[],sl=[];for(const l0 of lines){const l=l0.trim();if(!l)continue;for(const sen of l.split(/(?<=[.!?])\s+/))if(/\?$/.test(sen))q.push(sen);if(l.length>=40)t.push(l);else if(!/[.?!]$/.test(l)&&l.split(' ').length>=2&&l.split(' ').length<=12)sl.push(l)}
+  addCap({src:/^https?:/.test(label)?'':'text',url:/^https?:/.test(label)?label:'',title:/^https?:/.test(label)?'':(label||'Pasted notes'),q,h:[],s:sl,t});return 1}
+function phrases(){const cnt={};for(const c of S.research){if(['gsc','list','own','rival'].includes(srcKind(c)))continue;for(const p of c.t){const w=p.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').split(/\s+/).filter(Boolean),seen=new Set();for(let n=2;n<=3;n++)for(let i=0;i+n<=w.length;i++){const g=w.slice(i,i+n);if(STOP.has(g[0])||STOP.has(g[n-1])||g.some(x=>x.length<3))continue;const k=g.join(' ');if(!seen.has(k)){seen.add(k);cnt[k]=(cnt[k]||0)+1}}}}
+  return Object.entries(cnt).filter(e=>e[1]>=2).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).filter((e,i,a)=>!a.slice(0,i).some(o=>o[0].includes(e[0])&&o[1]===e[1])).slice(0,30)}
+function places(){const s=S.setup,f=F(),c=comps(),p=ind(),g=q=>'https://www.google.com/search?q='+encodeURIComponent(q),L=[];
+  const G=(q,what)=>L.push({w:'Google',q,u:g(q),what,gq:q.toLowerCase()});
+  G(f.cats,'"People also ask" and related searches');G(`best ${f.cats} for ${f.buyer}`,'Shortlist questions and the list pages that rank');G(`${f.job} cost`,'Price questions');G(`${f.job} for ${f.buyer}`.trim(),'Problem-stage questions');
+  if(s.name){G(s.name,'What people ask about you');G(`${s.name} reviews`,'Checking-stage questions');if(c[0])G(`${s.name} vs ${c[0].name}`,'Head-to-head questions')}
+  L.push({w:'Reddit',q:f.job,u:'https://www.reddit.com/search/?q='+encodeURIComponent(f.job),what:'Open the most relevant threads and capture each one',d:'reddit.com'});
+  L.push({w:'Quora',q:f.cats,u:'https://www.quora.com/search?q='+encodeURIComponent(f.cats),what:'Question titles',d:'quora.com'});
+  const dirs=(p.g.dir&&p.g.dir.length?p.g.dir:GENERIC.dir).filter(d=>d!=='google.com').slice(0,3);
+  dirs.forEach(d=>L.push({w:d,q:f.cats,u:g('site:'+d+' '+f.cats),what:'Open the category or listing page, and reviews of you and competitors',d}));
+  c.filter(x=>x.dom).forEach(x=>L.push({w:x.name,q:'FAQ and pricing',u:g('site:'+x.dom+' faq OR pricing'),what:'The questions their buyers bring',d:x.dom}));
+  if(s.domain)L.push({w:'Your site',q:'FAQ and help pages',u:g('site:'+s.domain+' faq'),what:'Questions you already answer',d:s.domain});
+  L.push({w:'Search Console',q:'Performance, Queries, Export',u:'https://search.google.com/search-console',what:'Upload the Queries CSV: real searches that found your site',src:'gsc'});
+  for(const l of L)l.n=S.research.filter(c=>l.gq?['google','suggest'].includes(srcKind(c))&&gq(c).toLowerCase().trim()===l.gq:l.src?c.src===l.src:regDom(c.url)===l.d).length;
+  return L}
+
+/* ---------- analysis ---------- */
+let AC=null;
+function analyze(){
+  if(AC)return AC;
+  const s=S.setup,c=comps(),dm=domMap(),me=nameRe([s.name,...s.aliases.split(',')]);
+  const res=c.map(r=>({...r,re:nameRe([r.name])}));
+  const pr=Object.fromEntries(S.prompts.map(p=>[p.id,{...p,br:isBr(p),tagl:p.tags.split(' ')}]));
+  const A={ans:[],planned:S.prompts.length*s.models.length*s.rounds,co:s.name||'the company'};
+  for(const[k,v]of Object.entries(S.answers)){
+    const[pid,model,round]=k.split('|');const p=pr[pid];if(!p||!v||!v.text||!v.text.trim()||!s.models.includes(model))continue;
+    const urls=urlsIn(v.text);const cites=urls.map(u=>{const d=regDom(u);return{u,d,g:classify(d,dm)}});
+    const text=v.text.replace(/https?:\/\/\S+/g,' ');
+    A.ans.push({pid,model,round:+round,p,me:!!(me&&me.test(text)),riv:res.filter(r=>r.re&&r.re.test(text)).map(r=>r.name),cites,text:v.text,searches:(v.searches||'').split(/\n|\|/).map(x=>x.trim()).filter(Boolean)});
+  }
+  const a=A.ans,unb=a.filter(x=>!x.p.br),br=a.filter(x=>x.p.br);
+  A.n=a.length;A.unb=unb.length;A.unbMe=unb.filter(x=>x.me).length;A.br=br.length;A.brMe=br.filter(x=>x.me).length;A.me=a.filter(x=>x.me).length;
+  A.meBrShare=A.me?pct(A.brMe,A.me):0;
+  A.sov=[{name:A.co,me:true,n:A.unbMe}].concat(c.map(r=>({name:r.name,n:unb.filter(x=>x.riv.includes(r.name)).length}))).map(o=>({...o,p:pct(o.n,A.unb)}));
+  A.rivNotMe=unb.filter(x=>!x.me&&x.riv.length).length;
+  A.stage=Object.entries(STAGES).map(([k,l])=>{const xs=a.filter(x=>x.p.stage===k),u=xs.filter(x=>!x.p.br);const top=c.map(r=>({n:r.name,c:xs.filter(x=>x.riv.includes(r.name)).length})).sort((p,q)=>q.c-p.c)[0];return{k,l,prompts:new Set(xs.map(x=>x.pid)).size,n:xs.length,me:xs.filter(x=>x.me).length,un:u.length,unMe:u.filter(x=>x.me).length,top}});
+  A.model=s.models.map(m=>{const xs=a.filter(x=>x.model===m),u=xs.filter(x=>!x.p.br);return{m,n:xs.length,un:u.length,unMe:u.filter(x=>x.me).length,own:xs.filter(x=>x.cites.some(q=>q.g==='own')).length,cites:xs.reduce((t,x)=>t+x.cites.length,0)}});
+  A.cites=a.reduce((t,x)=>t+x.cites.length,0);A.ownCites=a.reduce((t,x)=>t+x.cites.filter(q=>q.g==='own').length,0);A.ownAns=a.filter(x=>x.cites.some(q=>q.g==='own')).length;
+  A.ownAnsUnb=unb.filter(x=>x.cites.some(q=>q.g==='own')).length;A.ownPromptsUnb=new Set(unb.filter(x=>x.cites.some(q=>q.g==='own')).map(x=>x.pid)).size;
+  A.unbPrompts=new Set(unb.map(x=>x.pid)).size;A.mePromptsUnb=new Set(unb.filter(x=>x.me).map(x=>x.pid)).size;
+  const mix=xs=>{const t=xs.reduce((s,x)=>s+x.cites.length,0),o={};for(const x of xs)for(const q of x.cites)o[q.g]=(o[q.g]||0)+1;return{t,o}};
+  A.mixMe=mix(a.filter(x=>x.me));A.mixAll=mix(a);
+  A.ownShareMe=pct(A.mixMe.o.own||0,A.mixMe.t);
+  A.rivOwn=c.filter(r=>r.dom).map(r=>{const xs=a.filter(x=>x.riv.includes(r.name));const t=xs.reduce((s,x)=>s+x.cites.length,0),o=xs.reduce((s,x)=>s+x.cites.filter(q=>q.d===r.dom).length,0);return{name:r.name,p:pct(o,t),t}}).filter(r=>r.t);
+  const D=new Map(),U=new Map();
+  for(const x of a)for(const q of x.cites){
+    const d=D.get(q.d)||{d:q.d,g:q.g,ans:0,c:0,rounds:new Set(),prompts:new Set()};d.ans++;d.c++;d.rounds.add(x.round);d.prompts.add(x.pid);D.set(q.d,d);
+    const u=U.get(q.u)||{u:q.u,d:q.d,g:q.g,ans:0,prompts:new Set(),me:0,t:pageType(q.u)};u.ans++;u.prompts.add(x.pid);if(x.me)u.me++;U.set(q.u,u);
+  }
+  A.doms=[...D.values()].sort((p,q)=>q.ans-p.ans);A.pages=[...U.values()].sort((p,q)=>q.ans-p.ans);
+  const sl=slug(s.name);A.aboutMe=sl.length>2?A.pages.filter(u=>u.g!=='own'&&u.u.toLowerCase().includes(sl)):[];
+  A.listPages=A.pages.filter(u=>u.t==='Best-of list'||u.t==='Comparison');A.listUses=A.listPages.reduce((t,u)=>t+u.ans,0);
+  A.listByRiv=A.listPages.filter(u=>u.g==='rival');
+  const cmp=a.filter(x=>x.p.stage==='C'&&!x.p.br),cmpC=cmp.reduce((t,x)=>t+x.cites.length,0);
+  A.cmpListShare=pct(cmp.reduce((t,x)=>t+x.cites.filter(q=>['Best-of list','Comparison'].includes(pageType(q.u))).length,0),cmpC);
+  A.cmpPriceShare=pct(cmp.reduce((t,x)=>t+x.cites.filter(q=>pageType(q.u)==='Pricing or cost').length,0),cmpC);
+  A.prompt=S.prompts.map(p=>{const xs=a.filter(x=>x.pid===p.id);const rv={};xs.forEach(x=>x.riv.forEach(n=>rv[n]=(rv[n]||0)+1));const pg={};xs.forEach(x=>x.cites.forEach(q=>pg[q.u]=(pg[q.u]||0)+1));
+    return{p:pr[p.id],n:xs.length,me:xs.filter(x=>x.me).length,own:xs.filter(x=>x.cites.some(q=>q.g==='own')).length,riv:Object.entries(rv).sort((p,q)=>q[1]-p[1]),pages:Object.entries(pg).sort((p,q)=>q[1]-p[1])}});
+  A.gaps=A.prompt.filter(r=>r.n&&!r.p.br&&r.me===0).sort((p,q)=>q.n-p.n);
+  /* facts in sentences that name the company */
+  const fx={};const re1=/\$\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m)?(?:\s?(?:-|–|to)\s?\$?\d[\d,]*(?:\.\d+)?\s?(?:k|m)?)?(?:\s?(?:\/|per|a)\s?(?:month|mo|year|yr|contract|user|seat|hour|night|person))?/gi;
+  const re2=/\b(?:(?:under|less than|within|about|around|in)?\s?\d+(?:\.\d+)?\s?(?:-|–|to)?\s?\d*\s?(?:minutes?|mins?|hours?|hrs?|business days?|days?|weeks?)|(?:under|less than|within|in|about)\s+(?:an?|one)\s+(?:minute|hour|day|business day|week))\b/gi;
+  if(me)for(const x of a.filter(x=>x.me)){const seen=new Set();for(const sen of x.text.replace(/https?:\/\/\S+/g,'').split(/(?<=[.!?])\s+|\n+/)){if(!me.test(sen))continue;for(const[re,kind]of[[re1,'Price'],[re2,'Time']])for(const m of sen.match(re)||[]){const v=m.trim().toLowerCase().replace(/\s+/g,' ');if(v.length<2||seen.has(kind+v))continue;seen.add(kind+v);const o=fx[kind+v]||(fx[kind+v]={kind,v,n:0,doms:{}});o.n++;x.cites.forEach(q=>o.doms[q.d]=(o.doms[q.d]||0)+1)}}}
+  A.facts=Object.values(fx).sort((p,q)=>q.n-p.n);A.timeFacts=A.facts.filter(f=>f.kind==='Time');A.priceFacts=A.facts.filter(f=>f.kind==='Price');
+  const se=a.flatMap(x=>x.searches);A.searches=se.length;A.seYear=pct(se.filter(q=>/\b20\d\d\b/.test(q)).length,se.length);A.sePrice=pct(se.filter(q=>/pric|cost|fee|cheap|\$|how much|rate/i.test(q)).length,se.length);
+  const sc={};se.forEach(q=>{const k=q.toLowerCase();sc[k]=(sc[k]||0)+1});A.topSearch=Object.entries(sc).sort((p,q)=>q[1]-p[1]).slice(0,15);
+  /* stability: share of (prompt, model, domain) cited in every round that model ran for that prompt */
+  if(s.rounds>1){const per=s.models.map(m=>{let all=0,tot=0;for(const p of S.prompts){const xs=a.filter(x=>x.model===m&&x.pid===p.id);if(xs.length<2)continue;const sets=xs.map(x=>new Set(x.cites.map(q=>q.d)));const un=new Set(sets.flatMap(z=>[...z]));tot+=un.size;un.forEach(d=>{if(sets.every(z=>z.has(d)))all++})}return tot?pct(all,tot):null}).filter(v=>v!==null);A.stab=per.length?[Math.min(...per),Math.max(...per)]:null}
+  A.tag=t=>{const xs=a.filter(x=>x.p.tagl.includes(t)&&(t==='pricing'||t==='reviews'||t==='trust'||t==='alt'||t==='vs'||!x.p.br));const pg={};xs.forEach(x=>x.cites.forEach(q=>{pg[q.u]=pg[q.u]||{n:0,g:q.g};pg[q.u].n++}));return{ids:[...new Set(S.prompts.filter(p=>p.tags.split(' ').includes(t)).map(p=>p.id))],n:xs.length,me:xs.filter(x=>x.me).length,top:Object.entries(pg).sort((p,q)=>q[1].n-p[1].n)[0],rivNotMe:xs.filter(x=>!x.me&&x.riv.length).length}};
+  A.g=g=>a.reduce((t,x)=>t+(x.cites.some(q=>q.g===g)?1:0),0);
+  A.topIn=g=>A.doms.filter(d=>d.g===g).slice(0,3);
+  return AC=A;
+}
+
+/* ---------- plan ---------- */
+function plan(A){
+  const X=S.extra||{};const s=S.setup,p=ind(),f=F(),c=comps(),co=A.co,cs=slug(f.cat),n=A.n;
+  const T=A.tag,top=(t)=>{const r=T(t);return r.top?r.top[0]:null};
+  const lead=x=>x?x.d+' ('+x.ans+' answers)':'';
+  const W=[];const add=(ws,o)=>{if(o.on!==false)W.push({ws,...o})};
+  const rl=c.slice(0,3).map(r=>r.name);
+  /* WS1 */
+  const L=T('list');
+  add(1,{key:'list',title:cap(f.cats)+' compared ('+YEAR+')',stage:'Comparing',addr:'/compare/'+slug(f.cats),tags:['list'],
+    what:`A sourced comparison of the main ${f.cats}, including ${co}${rl.length?', '+rl.join(', '):''}. One table covers who it suits, price, ${p.metric}, and how to start.`,
+    why:`${A.listPages.length?`${A.listPages.length} best-of and comparison pages were cited ${A.listUses} times in the run${A.listByRiv.length?`, ${A.listByRiv.length} of them written by competitors`:''}. `:''}${L.n?`${co} was named in ${L.me} of ${L.n} answers to shortlist prompts. `:''}${A.rivNotMe?`In ${A.rivNotMe} answers a competitor was named and ${co} was not.`:''}`,
+    how:`Title it for the shortlist searches (for example "best ${f.cats} for ${f.buyer}s ${YEAR}"). Group options by best fit instead of ranking ${co} first. Link each cell to the source, add a method note and a "last checked" date, and update each quarter.`});
+  add(1,{key:'vs',on:c.length>0,title:co+' vs '+rl.join(', vs '),stage:'Comparing',addr:'/compare/'+slug(co)+'-vs-'+slug(c[0]?.name||'x')+', one page each',tags:['vs'],
+    what:`${rl.length} head-to-head pages, one per competitor, with the same rows on each.`,
+    why:`On prompts that name ${co}, ${A.ownShareMe}% of the links behind answers pointed to ${s.domain||'its own site'}${A.rivOwn.length?`, against ${A.rivOwn.map(r=>r.p+'% for '+r.name+"'s own site").join(' and ')} on answers naming them`:''}. Without its own comparison page, models use the competitors' pages.`,
+    how:`Use the same rows on every page: scope, price, ${p.metric}, how to start, best for. Add a fair "choose the other one if" section. Cite each competitor's own pricing and product pages with the date checked.`});
+  const AL=T('alt');
+  add(1,{key:'alt',title:co+' alternatives',stage:'Comparing',addr:'/compare/'+slug(co)+'-alternatives',tags:['alt'],
+    what:`${co}'s own page on when another option fits better, and how the options differ.`,
+    why:`${A.aboutMe.length?`${A.aboutMe.length} pages about ${co} on other sites were cited, ${A.aboutMe.filter(u=>/alternative|review|pric|vs/.test(u.u)).length} of them pricing, review, comparison or alternatives pages. `:''}${AL.top?`The most-cited page on the alternatives prompt was ${AL.top[0]}.`:''}`,
+    how:`Answer each reason to leave that the cited pages give with a fact or a plain "we do not do that". List the work ${co} does not take, and the kind of provider that does. Link to pricing and the facts page.`});
+  const O=T('options');
+  add(1,{key:'options',title:'Which-option guides',stage:'Exploring',addr:'/resources/'+cs+'-vs-alternatives, and two more',tags:['options','ai'],
+    what:`Two or three guides that compare kinds of solution, not brands: ${f.cat} vs doing it yourself vs other services, for ${f.job}.`,
+    why:`${O.n?`${co} was named in ${O.me} of ${O.n} answers to prompts about which kind of solution to choose.`:''} ${top('options')?'The most-cited page there was '+top('options')+'.':''}`,
+    how:`Open each guide with a decision table by size, budget and risk. Give real costs for each option, including ${co}'s. Say when a ${f.cat} is the wrong choice.`});
+  /* WS2 */
+  const PR=T('pricing'),CO=T('cost');
+  add(2,{key:'pricing',title:'Pricing page',stage:'Checking',addr:'/pricing',tags:['pricing'],
+    what:`A page at /pricing titled "${co} pricing", with a table of what is sold, what is included and the price.`,
+    why:`${A.priceFacts.length>1?`Answers gave ${A.priceFacts.length} different price figures for ${co}: ${A.priceFacts.slice(0,4).map(x=>x.v).join(', ')}. `:''}${PR.n?`On the price prompt, ${PR.top?PR.top[0]+' was the most-cited page. ':''}`:''}${A.searches?`${A.sePrice}% of the logged searches asked about price.`:''}`,
+    how:`Give a starting price per offer, what it includes and what costs extra, with three worked examples. Use question headings in the prompt wording. If prices cannot be published, state the range and what moves a job within it. Put the full company name in the title and first line.`});
+  add(2,{key:'cost',title:cap(f.job)+' cost guide ('+YEAR+')',stage:'Problem',addr:'/resources/'+slug(f.job)+'-cost',tags:['cost'],
+    what:`A guide to what ${f.job} costs, by pricing model and by kind of provider.`,
+    why:`${CO.n?`${co} was named in ${CO.me} of ${CO.n} answers to cost prompts. `:''}${CO.top?`The most-cited page was ${CO.top[0]}, used ${CO.top[1].n} times.`:''}`,
+    how:`Build tables by pricing model, by type of job and by type of provider. Put ${co}'s own prices in them and link a source for every range.`});
+  add(2,{key:'calc',title:'Cost calculator',stage:'Problem',addr:'/resources/'+slug(f.job)+'-calculator',tags:['cost'],
+    what:`A short data page with a calculator comparing the options for ${f.job} at the buyer's own volume.`,
+    why:`Cost questions come before any brand is named, and ${CO.n&&!CO.me?co+' was absent from all of them':'a tool gives models numbers to quote'}.`,
+    how:`Inputs: volume, mix and budget. Outputs: monthly cost of each option and the break-even point. Cite the outside figures the models already use, and ${co}'s prices from the pricing page.`});
+  /* WS3 */
+  const SP=T('speed'),G=T('guide'),Q=T('quality'),AI=T('ai'),SI=T('situ');
+  add(3,{key:'bench',title:co+' benchmarks (annual)',stage:'Problem',addr:'/research/'+slug(f.job)+'-benchmarks',tags:['speed'],
+    what:`A yearly data report from ${co}'s own work: median ${p.metric}, and the numbers buyers ask about most.`,
+    why:`${SP.n?`${co} was named in ${SP.me} of ${SP.n} answers on what is normal. ${SP.top?'The answers drew on '+SP.top[0]+'.':''}`:'Original data gives models a figure to cite that no rival has.'}`,
+    how:`State sample size, period and method. Give each finding as one sentence with its number. Refresh the headline figures each quarter and reuse them across the other pages.`});
+  add(3,{key:'kit',title:'Starter kit or template',stage:'Problem',addr:'/resources/'+slug(f.job)+'-template',tags:['guide'],
+    what:`A working template or checklist for ${f.job}, as page text and as a download with no form in front.`,
+    why:`${G.n?`${co} was named in ${G.me} of ${G.n} answers to how-to prompts. ${G.top?'The most-cited page was '+G.top[0]+'.':''}`:'How-to prompts are answered from pages that hold a usable template.'}`,
+    how:`Note the source of each recommendation. Title it with the phrase buyers use.`});
+  const roles=(s.roles||p.roles).split(',').map(x=>x.trim()).filter(Boolean);
+  add(3,{key:'roles',on:roles.length>0,title:'Role pages: '+roles.join(', '),stage:'Exploring',addr:'/for/'+slug(roles[0]||'x')+', and '+(roles.length-1)+' more',tags:['options','guide'],
+    what:`${roles.length} short pages, one per buyer role, each stating what ${co} does for that role.`,
+    why:`Each role asks in its own words. Pages written for one role give models a direct match.`,
+    how:`Each page states ${p.metric}, how to start, a link to pricing and a named customer result. Keep each under about 700 words.`});
+  add(3,{key:'quality',title:'How good is a '+f.cat+'? ('+YEAR+')',stage:'Checking',addr:'/resources/'+cs+'-quality',tags:['quality'],
+    what:`A page on quality and accuracy, with the public evidence and ${co}'s own results.`,
+    why:`${Q.n?`${co} was named in ${Q.me} of ${Q.n} answers to quality prompts. ${Q.top?'The most-cited page was '+Q.top[0]+'.':''}`:''}`,
+    how:`Table the public studies with their numbers, state ${co}'s results in the page text, and add a short method for testing any provider.`});
+  add(3,{key:'ai',title:'Using ChatGPT or Claude for '+f.job,stage:'Exploring',addr:'/resources/chatgpt-'+slug(f.job),tags:['ai'],
+    what:`A guide that answers whether a ${f.buyer} can do ${f.job} with a general AI assistant, and when not to.`,
+    why:`${AI.n?`${co} was named in ${AI.me} of ${AI.n} answers on doing it yourself with AI.`:'Buyers now ask this before they look for a provider.'}`,
+    how:`Answer in the first two lines. Table what the AI vendors' own policies say, linked. Say plainly when a professional should take over.`});
+  const gp=A.gaps.filter(g=>g.p.stage==='P'||g.p.tagl.includes('situ')).slice(0,4);
+  add(3,{key:'situ',title:'Answer pages for buyer situations',stage:'Problem',addr:'/resources/'+(gp[0]?slug(gp[0].p.text).slice(0,40):'question')+', and more',tags:['situ'],
+    what:`Short pages titled with the buyer's exact question${gp.length?': '+gp.map(g=>'"'+g.p.text+'"').join('; '):''}.`,
+    why:`${A.gaps.length?`${co} was named in none of the answers to ${A.gaps.length} prompt${A.gaps.length>1?'s':''} that do not name it.`:'Situation questions are where buyers start.'}`,
+    how:`Title each page as the question. Give the usual answer with a number from the benchmark report. Name the author or reviewer and link the related guide.`});
+  /* WS4 */
+  add(4,{key:'proof',title:p.proof[0],stage:'Checking',addr:'/how-it-works',tags:['proof'],what:`A page that states: ${p.proof[1].charAt(0).toLowerCase()+p.proof[1].slice(1)}`,
+    why:`${T('proof').n?`${co} was named in ${T('proof').me} of ${T('proof').n} answers to this question. `:''}When the site leaves this out, models answer it from other sites.`,
+    how:`Use one table. Have the responsible professional write or approve it, and make every other page's wording match.`});
+  const TR=T('trust');
+  add(4,{key:'trust',title:'Trust page',stage:'Checking',addr:'/trust',tags:['trust'],what:`A question-and-answer page covering: ${p.trust.join(' ')}`,
+    why:`${TR.n?`${co} was named in ${TR.me} of ${TR.n} answers to trust prompts${TR.top?', and the most-cited page was '+TR.top[0]:''}.`:'Trust questions decide the last step of a purchase.'}`,
+    how:`Answer only what ${co} can evidence, link the evidence, and date the page.`});
+  const ownP=((X.facts||{}).price||[]).map(f=>String(f.value)),wrongP=ownP.length?A.priceFacts.map(x=>x.v).filter(v=>!ownP.some(o=>o.includes(v)||v.includes(o))):[];
+  const sameN=((X.same_name||{}).same_name||[]).length;
+  add(4,{key:'facts',title:'Facts page, llms.txt and fact sheet',stage:'Checking',addr:'/facts',tags:['pricing','reviews','trust','alt','vs'],
+    what:`One page of dated facts: legal name, what is offered and not offered, prices, ${p.metric}, customers, team and funding.`,
+    why:(wrongP.length?`Answers quoted ${pl(wrongP.length,'price')} that ${s.domain||'the site'} does not state (${wrongP.slice(0,3).join(', ')}); the site says ${ownP.slice(0,2).join(' and ')}. `:'')+(sameN?`${sameN} other things share the name ${co}, so answers can describe the wrong one. `:'')+`${A.timeFacts.length>1?`Answers gave ${A.timeFacts.length} different time figures for ${co} (${A.timeFacts.slice(0,4).map(x=>x.v).join(', ')}). `:''}${A.mixMe.t?`Only ${A.ownShareMe}% of the links behind answers naming ${co} point to its own site.`:''}`,
+    how:`State each figure under one agreed definition, with its date. Mirror the page in /llms.txt and in a one-page fact sheet for journalists and directory editors. Keep a dated change log.`});
+  const RV=T('reviews');
+  add(4,{key:'reviews',title:'Customer results and reviews',stage:'Checking',addr:'/customers',tags:['reviews'],what:`A page of named customer quotes and results, with a table of before and after figures.`,
+    why:`${RV.n?`On the reviews prompt, ${co} was named in ${RV.me} of ${RV.n} answers${RV.top?' and the most-cited page was '+RV.top[0]:''}.`:''} ${A.g('forum')?`Forum threads were cited in ${A.g('forum')} answers.`:''}`,
+    how:`One row per customer: who, volume, the number before and after, the quote and the speaker's role. Use only real, approved customers.`});
+  const vids=A.g('video');
+  add(4,{key:'transcripts',title:'Interview and video transcripts',stage:'Checking',addr:'/press, one page per interview',tags:['reviews','alt'],
+    what:`Full transcripts of founder interviews, talks and demos, published on ${s.domain||'the site'}.`,
+    why:`${vids?`Video was cited in ${vids} answers.`:'Text is what models can quote; audio and video are harder to read.'}`,
+    how:`One page per interview with the date and a short list of the facts stated. Correct any figure that has changed since.`});
+  /* WS5 */
+  const td=A.topIn('dir'),tp=A.topIn('press'),tf=A.topIn('forum'),tpr=A.topIn('profile');
+  const pdir=(p.g.dir||[]).slice(0,4);
+  const pres=(X.presence||[]).filter(p=>p.group==='dir'),presS=pres.length?`${co} was found on ${pres.filter(p=>p.listed).length} of ${pres.length} directories searched${pres.some(p=>!p.listed)?'; missing from '+pres.filter(p=>!p.listed).map(p=>p.domain).slice(0,5).join(', '):''}. `:'';
+  const outl=[...new Set((X.news||[]).filter(x=>x.subject===s.name&&x.outlet).map(x=>x.outlet))];
+  add(5,{key:'dirs',title:'Directory listings',stage:'Comparing',addr:'Off-site',tags:['list'],
+    what:`Complete entries in the directories this industry relies on: ${(td.length?td.map(d=>d.d):pdir).join(', ')||'the leading directories'}.`,
+    why:presS+`${td.length?`Directories and review sites were cited in ${A.g('dir')} answers; the most used were ${td.map(lead).join(', ')}.`:'Models lean on directories for shortlists.'}`,
+    how:`Submit through each site's own process, using the fact sheet. Check the industry's other directories for an entry at the same time.`});
+  const prof=A.pages.filter(u=>!['own','rival'].includes(u.g)&&u.me>0).slice(0,3);
+  add(5,{key:'profiles',title:'Profile corrections',stage:'Checking',addr:'Off-site',tags:['reviews','alt'],
+    what:`Requests to update the third-party pages models rely on when they describe ${co}.`,
+    why:`${prof.length?`The outside pages most used in answers naming ${co} were ${prof.map(u=>u.d+' ('+u.me+')').join(', ')}.`:''} ${tpr.length?`Company profiles were cited in ${A.g('profile')} answers.`:''}`,
+    how:`Send each editor the fact sheet and the specific correction. Recheck the 15 most-used profiles each quarter.`});
+  add(5,{key:'revsite',title:'Reviews on '+p.rev,stage:'Checking',addr:'Off-site',tags:['reviews'],what:`Verified customer reviews on ${p.rev}.`,
+    why:`Review prompts pull from review sites first${A.g('dir')?`; they appeared in ${A.g('dir')} answers here`:''}.`,
+    how:`Ask current customers through the site's own review process. Do not write, script or reward the reviews.`});
+  add(5,{key:'press',title:'Press: data story',stage:'Comparing',addr:'Off-site',tags:['list','reviews'],what:`A press pitch built on the benchmark report, plus current facts for reporters.`,
+    why:(outl.length?`Recent coverage of ${co} came from ${outl.slice(0,5).join(', ')}. `:'')+`${tp.length?`Press was cited in ${A.g('press')} answers; the most used were ${tp.map(lead).join(', ')}.`:'Press coverage is a common source in AI answers.'} Old articles keep old figures in circulation.`,
+    how:`Offer the data to the trade press and to outlets that covered ${co} before. Give reporters the fact sheet so current figures replace old ones.`});
+  add(5,{key:'forums',title:'Answers in forums',stage:'Checking',addr:'Off-site',tags:['reviews','options'],what:`Answers from named ${co} people in the communities buyers use.`,
+    why:`${tf.length?`Forums were cited in ${A.g('forum')} answers; the most used were ${tf.map(lead).join(', ')}.`:'Some assistants lean heavily on forum threads.'}`,
+    how:`Post under real names with the affiliation stated. Follow each community's rules on self-promotion, answer the question asked, and link only when the page holds the fact.`});
+  W.forEach((w,i)=>w.i=i+1);
+  for(const w of W){const ids=[...new Set(w.tags.flatMap(t=>T(t).ids))];const xs=A.ans.filter(x=>ids.includes(x.pid));w.ids=ids;w.base=[xs.filter(x=>x.me).length,xs.length];w.gap=xs.filter(x=>!x.me).length}
+  const by=k=>W.find(w=>w.key===k);
+  const ph=[['facts','pricing','proof','list','dirs','profiles'],['vs','alt','cost','kit','roles','quality','trust','reviews','revsite'],['bench','options','calc','ai','situ','transcripts','press','forums']]
+    .map(l=>l.map(by).filter(Boolean).sort((p,q)=>q.gap-p.gap));
+  const wsN={1:'Comparison pages',2:'Price and cost',3:'Buyer problem guides',4:'Facts about '+co,5:'Off-site'};
+  const wsWhy={1:`These pieces put ${co} on the kind of page models cite when they compare providers. ${A.unb?`${co} was named in ${pct(A.unbMe,A.unb)}% of answers to prompts that do not name it.`:''}`,
+    2:`${A.searches?`${A.sePrice}% of logged searches asked about price. `:''}${A.priceFacts.length>1?`${A.priceFacts.length} different price figures for ${co} appear in answers.`:'Price is the question models most often answer from other sites.'}`,
+    3:`${(()=>{const st=A.stage.find(x=>x.k==='P');return st&&st.n?`${co} was named in ${st.me} of the ${st.n} answers to problem-stage prompts.`:''})()} These pieces supply data, templates and direct answers.`,
+    4:`${A.mixMe.t?`Only ${A.ownShareMe}% of the links behind answers naming ${co} point to its own site${A.rivOwn.length?', against '+A.rivOwn.map(r=>r.p+'% for '+r.name).join(' and '):''}.`:''} Each fact the site leaves out sends the model elsewhere.`,
+    5:`${A.mixMe.t?`${100-A.ownShareMe}% of the links behind answers naming ${co} point to other sites: `+['press','dir','profile','rival','forum','video','other'].filter(g=>A.mixMe.o[g]).map(g=>GL[g].toLowerCase()+' '+pct(A.mixMe.o[g],A.mixMe.t)+'%').join(', ')+'.':''} These pieces work on those sites.`};
+  const sm=(()=>{const u=A.unb?pct(A.unbMe,A.unb):0,b=A.br?pct(A.brMe,A.br):0;const start=b>u+25?'pages that answer the questions buyers ask rather than questions about '+co:A.ownShareMe<30?'pages that state the facts about '+co+' on its own site':'the comparison pages buyers and models use to shortlist';return `${co} should publish ${W.length} pieces in five workstreams, starting with ${start}.`})();
+  const rk={};S.research.forEach(c=>{const k=srcKind(c);rk[k]=(rk[k]||0)+1});const nScr=S.prompts.filter(p=>p.origin==='scraped'||p.origin==='claude').length;
+  const resS=S.research.length?`${nScr} of the ${S.prompts.length} prompts come from what buyers actually ask, collected from ${pl(S.research.length,'source')}${X.at?' on '+String(X.at).slice(0,10):''}: ${Object.entries(rk).sort((p,q)=>q[1]-p[1]).map(([k,n])=>n+' '+(KIND[k]?KIND[k][n===1?0:1]:k)).join(', ')}.`:'The prompts are templates: no research was collected, so they may not match how buyers really ask.';
+  const nb=new Set(A.ans.filter(x=>x.p.br).map(x=>x.pid)).size,nm=new Set(A.ans.map(x=>x.model)).size,np=new Set(A.ans.map(x=>x.pid)).size,nr=Math.max(1,...A.ans.map(x=>x.round));const run=`The plan rests on ${pl(n,'answer')} from ${pl(nm,'AI assistant')} to ${pl(np,'buyer prompt')}${nr>1?', up to '+nr+' rounds each':''}${np<S.prompts.length?` (${S.prompts.length-np} more prompts not yet run)`:''}. ${co} was named in ${pl(A.me,'answer')}${A.me&&nb?`, but ${A.brMe} of them ${A.brMe===1?'was':'were'} on the ${pl(nb,'prompt')} that name${nb===1?'s':''} it`:''}. On the ${nb?'other ':''}${pl(A.unbPrompts,'prompt')}${nb?' it':' that do not name it, '+co} was named in ${pl(A.unbMe,'answer')} across ${pl(A.mePromptsUnb,'prompt')}${A.sov.length>1?`, against ${A.sov.slice(1).sort((p,q)=>q.n-p.n).slice(0,2).map(o=>o.n+' for '+o.name).join(' and ')}`:''}.`;
+  const rules=[
+    ['Title the page with the search phrase and the year',A.searches?`${A.seYear}% of the ${A.searches} logged searches included the year. ${A.listPages.length} cited pages had "best", "top" or "compare" in the address.`:`Log the searches the assistants show to see the phrases they use.`],
+    ['Answer in the first lines, then give a table',A.cmpListShare||A.cmpPriceShare?`On shortlist prompts, list and comparison pages took ${A.cmpListShare}% of citations and pricing pages ${A.cmpPriceShare}%.`:'Models lift the first direct answer and tables of options.'],
+    ['Name options, prices, times and dates',`A page with no figure gives a model nothing to quote.`],
+    ['Put numbers in the page text','Figures inside images, PDFs, widgets or scripts are often unreadable when a page is fetched.'],
+    ['Show a published date and a "last checked" date, and refresh each quarter','Open the most-cited pages in the analysis: note how they date themselves.'],
+    ['Use one set of figures, taken from the facts page',A.timeFacts.length>1||A.priceFacts.length>1?`${A.timeFacts.length} time figures and ${A.priceFacts.length} price figures for ${co} are in circulation.`:'One source of truth stops conflicting numbers spreading.'],
+    ['Name an author or reviewer and link every outside claim',p.comp],
+    ['Keep pages open, with question headings in buyers\' wording',`The ${S.prompts.length} prompts${A.searches?' and '+A.searches+' logged searches':''} supply the wording.`]];
+  const dec=[`Whether ${co} publishes prices, or only a range (pricing, cost guide, calculator, directories).`,`The single definition of ${p.metric} (benchmarks, facts page).`,`The public wording on ${p.proof[0].toLowerCase()}.`,`Who clears claims about named competitors (comparison pages).`];
+  return{W,ph,wsN,wsWhy,sm,run,rules,dec,resS};
+}
+
+/* ---------- render: header ---------- */
+function drawScale(){
+  const svg=$('#scaleSvg'),A=analyze(),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const narrow=W<520,x0=narrow?8:16,x1=W-(narrow?8:16),y=H*0.48,sx=v=>x0+(x1-x0)*v/100;
+  let g=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="2"/>`;
+  for(let v=0;v<=100;v+=narrow?25:10){g+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${y}" y2="${y+(v%50?8:14)}" stroke="var(--mute)"/>`;if(v%(narrow?50:20)===0)g+=`<text x="${sx(v)}" y="${y+30}" text-anchor="${v===0?'start':v===100?'end':'middle'}" font-size="12" fill="var(--mute)">${v}%</text>`}
+  const ri=A.sov.slice(1).sort((p,q)=>p.p-q.p);const ends=[-1e9,-1e9,-1e9];
+  ri.forEach(o=>{const X=sx(o.p),hw=((narrow?Math.min(o.name.length,10):o.name.length)+5)*3.4;let lane=ends.findIndex(e=>X-hw>e+6);if(lane<0)lane=ends.indexOf(Math.min(...ends));ends[lane]=X+hw;const ly=y-16-lane*17;g+=`<line x1="${X}" x2="${X}" y1="${y-10}" y2="${y+10}" stroke="var(--ink)" stroke-width="2"/><text x="${Math.min(Math.max(X,x0+30),x1-30)}" y="${ly}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(narrow?o.name.slice(0,10):o.name)} ${o.p}%</text>`});
+  const me=A.sov[0],X=sx(me.p);
+  g+=`<path d="M${X} ${y+4} l-9 18 h18 z" fill="var(--acc)"/><text x="${Math.min(Math.max(X,x0+40),x1-40)}" y="${y+56}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">${esc(me.name)} ${me.p}%</text>`;
+  svg.innerHTML=g;
+}
+function renderHeader(){
+  const A=analyze(),s=S.setup;
+  $('#ttl').textContent=s.name?`${s.name}: AI search visibility`:'AI search visibility audit';
+  if(A.unb){const best=A.sov.slice(1).sort((p,q)=>q.p-p.p)[0];$('#rd1').innerHTML=`<b>${pct(A.unbMe,A.unb)}%</b>`;$('#rd2').textContent=`of answers name ${A.co} when the prompt does not${best?`. Top competitor: ${best.name}, ${best.p}%`:''}. ${A.n} of ${A.planned} answers logged.`}
+  else{$('#rd1').innerHTML='<b>–</b>';$('#rd2').textContent=s.name?'Run the prompts to see the share of answers that name each company.':'Start with Setup.'}
+  $('#demoNote').textContent=S.demo?'Fictional demo data: Northfield and its competitors are made up, and the answers were generated to show how the tool works. Use "Start a new audit" in Setup for your own company.':'';
+  drawScale();
+}
+
+/* ---------- render: setup ---------- */
+function renderSetup(){
+  const s=S.setup;
+  $('#f-ind').innerHTML=Object.entries(IND).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
+  for(const k of['name','domain','aliases','desc','comp','cat','job','buyer','roles','region','topic','ind'])$('#f-'+k).value=s[k]||'';
+  $('#f-rounds').value=s.rounds;
+  $('#f-models').innerHTML=MODELS.map(([m])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400;min-height:44px"><input type="checkbox" value="${m}" ${s.models.includes(m)?'checked':''} style="width:20px;height:20px">${m}</label>`).join('');
+  phs();effort();hint();
+}
+function phs(){const p=IND[$('#f-ind').value]||IND.other;$('#f-cat').placeholder=p.cat;$('#f-job').placeholder=p.job;$('#f-buyer').placeholder=p.buyer;$('#f-roles').placeholder=p.roles}
+function effort(){const m=$$('#f-models input:checked').length,r=+$('#f-rounds').value,n=(S.prompts.length||30)*m*r;$('#effort').textContent=`About ${n} answers to collect: roughly ${Math.round(n*1.2/60*10)/10} hours by hand. One round on every prompt first gives a usable picture.`}
+function hint(){const d=$('#f-desc').value.toLowerCase()+' '+$('#f-cat').value.toLowerCase();let best=null,bs=0;for(const[k,v]of Object.entries(IND)){const sc=v.kw.filter(w=>d.includes(w)).length;if(sc>bs){bs=sc;best=k}}
+  const h=$('#indHint');if(best&&best!==$('#f-ind').value){h.innerHTML=`<span class="mute">Sounds like ${esc(IND[best].n)}.</span> <button type="button" id="useHint">Use it</button>`;$('#useHint').onclick=()=>{$('#f-ind').value=best;phs();hint()}}else h.innerHTML=''}
+function readSetup(){const s=S.setup;for(const k of['name','domain','aliases','desc','comp','cat','job','buyer','roles','region','topic','ind'])s[k]=$('#f-'+k).value.trim();s.domain=s.domain?regDom(s.domain):'';s.rounds=+$('#f-rounds').value;s.models=$$('#f-models input:checked').map(i=>i.value);if(!s.models.length)s.models=['ChatGPT']}
+
+/* ---------- render: prompts ---------- */
+const TAGN={cost:'Cost guide',pricing:'Pricing page',speed:'Benchmarks',guide:'Templates',options:'Which-option guides',situ:'Answer pages',ai:'ChatGPT guide',list:'Comparison page',alt:'Alternatives',vs:'Head-to-head',reviews:'Reviews',trust:'Trust page',quality:'Quality page',proof:'How it works'};
+function fromChips(p){if(p.origin==='template')return '<span class="chip">template</span>';if(p.origin==='manual')return '<span class="chip">added by hand</span>';
+  const src=p.src||[];const by={};src.forEach(x=>{const k=x.kind==='suggest'?'Autocomplete':x.kind==='google'?'Google':x.kind==='gsc'?'Search Console':x.kind==='list'?'Keyword list':x.kind==='text'?(x.title||'Notes'):regDom(x.url)||x.title;by[k]=(by[k]||0)+1});
+  return (p.origin==='claude'?'<span class="chip">Claude, from:</span> ':'')+Object.entries(by).map(([k,n])=>`<span class="chip" title="${esc(src.map(x=>x.title).join('\n'))}">${esc(k)}${n>1?' ×'+n:''}</span>`).join(' ')+(p.n>src.length?` <small class="mute">+${p.n-src.length}</small>`:'')}
+function renderPrompts(){
+  const cnt={};S.prompts.forEach(p=>cnt[p.stage]=(cnt[p.stage]||0)+1);const scr=S.prompts.filter(p=>p.origin==='scraped'||p.origin==='claude').length;
+  $('#pCov').textContent=S.prompts.length?`${S.prompts.length} prompts, ${scr} from research. `+Object.entries(STAGES).map(([k,l])=>`${l} ${cnt[k]||0}`).join(' · ')+(Object.keys(STAGES).some(k=>!cnt[k])?'. A stage with no prompts leaves part of the plan without a baseline: collect more for it, or add prompts by hand.':''):'';
+  $('#pBody').innerHTML=S.prompts.map((p,i)=>`<tr><td>${esc(p.id)}${isBr(p)?' <span class="chip hot">names you</span>':''}</td><td><select data-i="${i}" data-k="stage" aria-label="Stage">${Object.entries(STAGES).map(([k,l])=>`<option value="${k}" ${p.stage===k?'selected':''}>${l}</option>`).join('')}</select></td><td><input data-i="${i}" data-k="text" value="${esc(p.text)}" aria-label="Prompt text"></td><td>${fromChips(p)}</td><td>${p.tags.split(' ').filter(Boolean).map(t=>`<span class="chip">${esc(TAGN[t]||t)}</span>`).join(' ')}</td><td><button class="del" data-del="${i}" type="button" aria-label="Delete prompt">Delete</button></td></tr>`).join('')||`<tr><td colspan="6"><div class="empty">No prompts yet. Collect research in step 2 and build the prompts from it.</div></td></tr>`;
+}
+function renderResearch(){
+  $('#bm').href=BOOKMARK;
+  $('#places').innerHTML=places().map(l=>`<tr><td>${esc(l.w)}</td><td><a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.q)}</a></td><td>${esc(l.what)}</td><td>${l.n?`<span class="ok">${l.n} captured</span>`:'<span class="mute">not yet</span>'}</td></tr>`).join('');
+  $('#capList').innerHTML=S.research.length?`<div class="scroll"><table class="stack"><thead><tr><th>Source</th><th>Kind</th><th class="n">Questions</th><th class="n">Searches</th><th class="n">Passages</th><th></th></tr></thead><tbody>${S.research.map((c,i)=>{const k=srcKind(c);return `<tr><td>${/^https:\/\//.test(c.url)?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(srcName(c))}</a>`:esc(srcName(c))}</td><td>${esc(cap(KIND[k][0]))}</td><td class="n">${c.q.length+c.h.filter(x=>QW.test(x)).length}</td><td class="n">${c.s.length}</td><td class="n">${c.t.length}</td><td><button class="del" type="button" data-rm="${i}">Remove</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nothing collected yet. Start with the Google rows above.</div>';
+  const ph=phrases();$('#phr').innerHTML=ph.length?ph.map(([k,n])=>`<span class="chip">${esc(k)} <small class="mute">${n}</small></span>`).join(''):'<span class="mute">Capture forum threads or review pages to see these.</span>';
+  const{G,off}=research();const by={};G.forEach(g=>by[g.stage]=(by[g.stage]||0)+1);
+  $('#cov').innerHTML=G.length?`<p>${G.length} distinct buyer questions and searches found. ${Object.entries(STAGES).map(([k,l])=>`${l}: ${by[k]||0}`).join(' · ')}.</p>${Object.keys(STAGES).filter(k=>!by[k]).map(k=>`<p class="mute">Nothing yet for ${STAGES[k]}. ${{P:'Capture Google results for the job or its cost, and forum threads.',E:'Capture Google results and threads that weigh kinds of solution.',C:'Capture Google results for "best" searches and directory pages.',V:'Capture Google results for your company name and its reviews.'}[k]}</p>`).join('')}`:'';
+  $('#offBox').hidden=!off.length;$('#offList').innerHTML=off.slice(0,60).map((o,i)=>`<div class="row" style="margin:4px 0"><button type="button" class="del" data-off="${i}">Add</button><span>${esc(o.text)} <small class="mute">${esc(o.src.title)}</small></span></div>`).join('');
+}
+
+/* ---------- render: sources ---------- */
+function renderSources(){
+  const p=ind(),dm=domMap(),A=analyze(),name=S.setup.name;$('#srcInd').textContent=p.n;$('#f-custom').value=S.setup.custom||'';
+  const groups={};for(const[d,g]of dm){(groups[g]=groups[g]||[]).push(d)}
+  const used=Object.fromEntries(A.doms.map(d=>[d.d,d.ans]));
+  const order=['own','rival','dir','press','forum','video','auth','market','profile'];
+  $('#srcGroups').innerHTML=order.filter(g=>groups[g]).map(g=>`<h3>${esc(GL[g])}</h3><div class="scroll"><table class="stack"><thead><tr><th>Site</th><th class="n">Answers citing it</th><th>Check</th></tr></thead><tbody>${groups[g].sort((a,b)=>(used[b]||0)-(used[a]||0)).map(d=>`<tr><td>${esc(d)}</td><td class="n">${used[d]||(A.n?'0':'–')}</td><td>${name&&!['own','rival'].includes(g)?`<a href="https://www.google.com/search?q=${encodeURIComponent('site:'+d+' "'+name+'"')}" target="_blank" rel="noopener">What it says about ${esc(name)}</a>`:`<a href="https://${esc(d)}" target="_blank" rel="noopener">Open</a>`}</td></tr>`).join('')}</tbody></table></div>`).join('')+
+  (A.doms.filter(d=>d.g==='other').length?`<h3>${GL.other}, from your run</h3><p class="mute">Cited but not in any group. Add the important ones above so they are counted in the right place.</p><div class="scroll"><table class="stack"><thead><tr><th>Site</th><th class="n">Answers citing it</th></tr></thead><tbody>${A.doms.filter(d=>d.g==='other').slice(0,15).map(d=>`<tr><td>${esc(d.d)}</td><td class="n">${d.ans}</td></tr>`).join('')}</tbody></table></div>`:'');
+}
+
+/* ---------- render: run ---------- */
+let CUR=null;
+function order(){const o=[];for(let r=1;r<=S.setup.rounds;r++)for(const p of S.prompts)for(const m of S.setup.models)o.push(akey(p.id,m,r));return o}
+const filled=k=>!!(S.answers[k]&&S.answers[k].text&&S.answers[k].text.trim());
+function nextEmpty(from){const o=order();const i=from?o.indexOf(from):-1;for(let j=1;j<=o.length;j++){const k=o[(i+j)%o.length];if(!filled(k))return k}return o[0]}
+function renderRun(){
+  const o=order(),done=o.filter(filled).length;$('#progTxt').textContent=`${done} of ${o.length} answers saved`;$('#progBar').style.width=pct(done,o.length)+'%';
+  if(!S.prompts.length){$('#editor').innerHTML='<div class="empty">Build the prompts in step 3 first.</div>';$('#matrix').innerHTML='';return}
+  if(!CUR||!o.includes(CUR))CUR=nextEmpty();
+  const[pid,m,r]=CUR.split('|'),p=S.prompts.find(x=>x.id===pid),a=S.answers[CUR]||{},url=MODELS.find(x=>x[0]===m)[1],full=url.endsWith('=')?url+encodeURIComponent(p.text):url;
+  $('#editor').innerHTML=`<h3>${esc(pid)} · ${esc(m)} · round ${r} <span class="chip">${STAGES[p.stage]}</span></h3><div class="ptext" id="ptext">${esc(p.text)}</div>
+   <div class="row"><button type="button" id="cpPrompt">Copy prompt</button><a class="btn" href="${esc(full)}" target="_blank" rel="noopener">Open ${esc(m)}${url.endsWith('=')?' with the prompt':''}</a><span class="mute" id="cpMsg" role="status"></span></div>
+   <label for="ansT">Answer, with its sources</label><textarea id="ansT" style="min-height:180px" placeholder="Paste the full answer here, then the list of source links.">${esc(a.text||'')}</textarea>
+   <label for="seT">Searches the assistant ran <small>(optional, one per line)</small></label><textarea id="seT" style="min-height:60px">${esc(a.searches||'')}</textarea>
+   <div class="row"><button class="pri" type="button" id="saveNext">Save and go to the next empty one</button><button type="button" id="saveA">Save</button><button type="button" id="clrA">Clear this answer</button><span id="aMsg" class="mute" role="status"></span></div>`;
+  const A=analyze(),meK=new Set(A.ans.filter(x=>x.me).map(x=>akey(x.pid,x.model,x.round)));
+  $('#matrix').innerHTML=`<table class="mx"><thead><tr><th></th>${S.setup.models.map(m=>`<th colspan="${S.setup.rounds}">${esc(m)}</th>`).join('')}</tr></thead><tbody>${S.prompts.map(p=>`<tr><td title="${esc(p.text)}">${esc(p.id)}</td>${S.setup.models.map(m=>Array.from({length:S.setup.rounds},(_,i)=>{const k=akey(p.id,m,i+1);return `<td><button type="button" class="c ${filled(k)?(meK.has(k)?'y':'f'):''} ${k===CUR?'cur':''}" data-k="${esc(k)}" aria-label="${esc(p.id+' '+m+' round '+(i+1))}"></button></td>`}).join('')).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function saveAns(){const t=$('#ansT').value,se=$('#seT').value,o=S.answers[CUR]||{};if(t===(o.text||'')&&se===(o.searches||''))return;if(t.trim())S.answers[CUR]={text:t,searches:se,at:new Date().toLocaleString()};else delete S.answers[CUR];if(S.demo){S.demo=false}AC=null;save()}
+
+/* ---------- render: analysis ---------- */
+const bars=(rows,max)=>rows.map(r=>`<div class="bar ${r.me?'me':''}"><span>${esc(r.l)}</span><div><i style="width:${max?Math.round(100*r.v/max):0}%"></i></div><em>${esc(r.t)}</em></div>`).join('');
+function renderAnalysis(){
+  const A=analyze(),co=esc(A.co),el=$('#an');
+  if(!A.n){el.innerHTML=`<h2>Analysis</h2><div class="empty">No answers yet. Run the prompts in step 4 and the numbers appear here.</div>`;return}
+  const mixRows=o=>Object.keys(GL).filter(g=>o.o[g]).map(g=>({l:GL[g],v:o.o[g],t:pct(o.o[g],o.t)+'%',me:g==='own'})).sort((p,q)=>q.v-p.v);
+  el.innerHTML=`<h2>Analysis</h2>
+  <p>${esc(plan(A).run)}</p>
+  <div class="kpis">
+   <div class="kpi"><b>${P_(A.unbMe,A.unb)}</b><span>of answers name ${co} when the prompt does not (${A.unbMe} of ${A.unb})</span></div>
+   <div class="kpi"><b>${P_(A.brMe,A.br)}</b><span>when the prompt names ${co} (${A.brMe} of ${A.br})</span></div>
+   <div class="kpi"><b>${A.ownShareMe}%</b><span>of links behind answers naming ${co} point to ${esc(S.setup.domain||'its site')}</span></div>
+   <div class="kpi"><b>${A.rivNotMe}</b><span>answers name a competitor and not ${co}</span></div>
+  </div>
+  <h3>Who gets named, on prompts that do not name ${co}</h3>${bars(A.sov.map(o=>({l:o.name,v:o.p,t:o.p+'%',me:o.me})),100)}
+  <h3>By buyer stage</h3><div class="scroll"><table class="stack"><thead><tr><th>Stage</th><th class="n">Prompts</th><th class="n">Answers</th><th class="n">Named ${co}</th><th>Most-named competitor</th></tr></thead><tbody>${A.stage.filter(r=>r.n).map(r=>`<tr><td>${r.l}</td><td class="n">${r.prompts}</td><td class="n">${r.n}</td><td class="n">${r.me} (${P_(r.me,r.n)})</td><td>${r.top&&r.top.c?esc(r.top.n)+' · '+r.top.c:'–'}</td></tr>`).join('')}</tbody></table></div>
+  <h3>By assistant</h3><div class="scroll"><table class="stack"><thead><tr><th>Assistant</th><th class="n">Answers</th><th class="n">Named ${co} (unbranded)</th><th class="n">Cited ${esc(S.setup.domain||'own site')}</th><th class="n">Links per answer</th></tr></thead><tbody>${A.model.filter(r=>r.n).map(r=>`<tr><td>${esc(r.m)}</td><td class="n">${r.n}</td><td class="n">${r.unMe} of ${r.un}</td><td class="n">${r.own}</td><td class="n">${(r.cites/r.n).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="grid2"><div><h3>Where links point, in answers naming ${co}</h3>${A.mixMe.t?bars(mixRows(A.mixMe),A.mixMe.t):'<p class="mute">No links in those answers yet.</p>'}</div><div><h3>Where links point, all answers</h3>${A.mixAll.t?bars(mixRows(A.mixAll),A.mixAll.t):'<p class="mute">No links found. Paste the sources with each answer.</p>'}</div></div>
+  ${A.rivOwn.length?`<p>For comparison, competitors' own sites carry ${A.rivOwn.map(r=>esc(r.p+'% for '+r.name)).join(', ')} of the links in answers that name them.</p>`:''}
+  <h3>Most-used sites</h3><div class="scroll"><table class="stack"><thead><tr><th>Site</th><th>Group</th><th class="n">Answers</th><th class="n">Prompts</th>${S.setup.rounds>1?'<th class="n">Rounds</th>':''}</tr></thead><tbody>${A.doms.slice(0,15).map(d=>`<tr><td>${esc(d.d)}</td><td>${esc(GL[d.g])}</td><td class="n">${d.ans}</td><td class="n">${d.prompts.size}</td>${S.setup.rounds>1?`<td class="n">${d.rounds.size}</td>`:''}</tr>`).join('')}</tbody></table></div>
+  <h3>Most-used pages</h3><div class="scroll"><table class="stack"><thead><tr><th>Page</th><th>Kind</th><th class="n">Answers</th><th class="n">Naming ${co}</th></tr></thead><tbody>${A.pages.slice(0,15).map(u=>`<tr><td><a href="${/^https:\/\//.test(u.u)?esc(u.u):'#'}" target="_blank" rel="noopener">${esc(u.u.replace(/^https?:\/\/(www\.)?/,'').slice(0,80))}</a></td><td>${esc(u.t)}</td><td class="n">${u.ans}</td><td class="n">${u.me}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Gaps: prompts where ${co} is never named</h3>${A.gaps.length?`<div class="scroll"><table class="stack"><thead><tr><th>Prompt</th><th class="n">Answers</th><th>Named instead</th><th>Most-cited page</th></tr></thead><tbody>${A.gaps.map(g=>`<tr><td>${esc(g.p.id)} · ${esc(g.p.text)}</td><td class="n">${g.n}</td><td>${g.riv.slice(0,3).map(([n,c])=>esc(n)+' '+c).join(', ')||'–'}</td><td>${g.pages[0]?esc(regDom(g.pages[0][0]))+' ('+g.pages[0][1]+')':'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">None: every unbranded prompt named the company at least once.</p>'}
+  <h3>Figures quoted about ${co}</h3>${A.facts.length?`<p class="mute">Prices and times found in sentences that name ${co}. More than one figure for the same thing means answers disagree.</p><div class="scroll"><table class="stack"><thead><tr><th>Kind</th><th>Figure</th><th class="n">Answers</th><th>Sites cited alongside</th></tr></thead><tbody>${A.facts.slice(0,14).map(f=>`<tr><td>${f.kind}</td><td>${esc(f.v)}</td><td class="n">${f.n}</td><td>${Object.entries(f.doms).sort((p,q)=>q[1]-p[1]).slice(0,3).map(([d])=>esc(d)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:`<p class="mute">No prices or times found next to the company name.</p>`}
+  <h3>Searches the assistants ran</h3>${A.searches?`<p>${A.searches} searches logged. ${A.seYear}% included a year and ${A.sePrice}% asked about price.</p><div class="scroll"><table class="stack"><thead><tr><th>Search</th><th class="n">Times</th></tr></thead><tbody>${A.topSearch.map(([q,n])=>`<tr><td>${esc(q)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">None logged. Where an assistant shows its searches, paste them in step 4: they show the phrases to title pages with.</p>'}
+  ${A.stab?`<h3>How stable the sources are</h3><p>Between ${A.stab[0]}% and ${A.stab[1]}% of the sites an assistant cited for a prompt came back in every round. Single counts move run to run, so judge pages on repeated reruns.</p>`:''}
+  <p class="mute" style="font-size:14px">Method: "links behind answers naming ${co}" counts every link in an answer that names the company, not only the link next to the claim. Names are matched as whole words, so check answers for other people or companies with the same name.</p>`;
+}
+
+/* ---------- render: plan ---------- */
+function renderPlan(){
+  const A=analyze(),el=$('#planOut');
+  if(!A.n){el.innerHTML=`<h2>Plan</h2><div class="empty">The plan is written from the run. Save some answers in step 4 first.</div>`;return}
+  const L=plan(A),co=esc(A.co);
+  const piece=w=>`<div class="pc"><h3 id="pc${w.i}">${w.i}. ${esc(w.title)}</h3><p><b>What:</b> ${esc(w.what)}</p><p><b>Why:</b> ${esc(w.why.trim()||'Not enough answers yet for this piece; rerun after more prompts are logged.')}</p><p><b>How:</b> ${esc(w.how)}</p><p class="mute">Baseline: named in ${w.base[0]} of ${w.base[1]} answers on ${esc(w.ids.join(', ')||'no prompts yet')}.</p></div>`;
+  el.innerHTML=`<h2>${co} content plan for AI search</h2><p class="mute">${new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</p>
+   <p><b>${esc(L.sm)}</b></p><p>${esc(L.run)}</p><p>${esc(L.resS)}</p><p>The run is a snapshot and shows association, not proof. Judge each piece by rerunning the same prompts after it ships.</p>
+   <h2>The ${L.W.length} pieces</h2><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Piece</th><th>Buyer stage</th><th>Suggested address</th><th class="n">Named now</th></tr></thead><tbody>${L.W.map(w=>`<tr><td>${w.i}</td><td><a href="#plan" data-jump="pc${w.i}">${esc(w.title)}</a></td><td>${esc(w.stage)}</td><td>${esc(w.addr)}</td><td class="n">${w.base[1]?w.base[0]+' of '+w.base[1]:'–'}</td></tr>`).join('')}</tbody></table></div>
+   <h2>Rules for every piece</h2><div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>What the run showed</th></tr></thead><tbody>${L.rules.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
+   ${[1,2,3,4,5].map(n=>`<div class="ws"><h2>Workstream ${n}: ${esc(L.wsN[n])}</h2><p>${esc(L.wsWhy[n].trim())}</p>${L.W.filter(w=>w.ws===n).map(piece).join('')}</div>`).join('')}
+   <h2>Order of work</h2><p>Four decisions come first, because several pieces depend on them.</p><ol>${L.dec.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>
+   <p>The pieces then ship in three phases of about four weeks each; within a phase, the pieces with the most answers to win come first.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Phase</th><th>Pieces</th><th>Reason for the order</th></tr></thead><tbody>${L.ph.map((l,i)=>`<tr><td>${i+1}</td><td>${l.map(w=>w.i).join(', ')}</td><td>${['The facts and prices every other page links to, plus the shortlist page and the directories','Comparison, cost and proof pages that reuse the phase 1 facts','Pieces that need your own data or other parties'][i]}</td></tr>`).join('')}</tbody></table></div>
+   <h2>Measurement</h2><p>Server logs show whether AI systems read each new page; a staggered release shows whether the page changed the answers.</p>
+   <h3>Server logs</h3><div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Search crawler</th><th>Fetch during a live answer</th></tr></thead><tbody><tr><td>OpenAI</td><td>OAI-SearchBot</td><td>ChatGPT-User</td></tr><tr><td>Anthropic</td><td>Claude-SearchBot</td><td>Claude-User</td></tr><tr><td>Perplexity</td><td>PerplexityBot</td><td>Perplexity-User</td></tr><tr><td>Google</td><td>Googlebot</td><td>Not separable: Gemini draws on Google's index</td></tr></tbody></table></div>
+   <p>Count visits by each name per new page each week. Judge a page from its first search-crawler visit, not its publish date. A page fetched often but never cited needs rework. This needs raw logs from the host or CDN: analytics tags miss these visitors, and names can be faked, so check them against each company's published IP ranges.</p>
+   <h3>Staggered release</h3><ol><li>Rerun all ${S.prompts.length} prompts every week: ${S.prompts.length*S.setup.models.length*S.setup.rounds} answers.</li><li>Run two baseline weeks before the first piece ships, to see how far numbers move with no change.</li><li>Release pieces a week apart; two can share a week when their prompts do not overlap.</li><li>Compare the change on each piece's own prompts with the change on prompts no shipped piece targets. Count a piece as working when its prompts beat the largest swing on those controls two weeks running.</li><li>Track the competitors on the same prompts: if they move the same way, the cause is a model or index change.</li></ol>
+   <p class="mute" style="font-size:14px">Small samples: each prompt gets ${S.setup.models.length*S.setup.rounds} answers a week, so only clear shifts will show. Off-site pieces cannot be staggered cleanly; judge them by whether the outside page changed and whether answers citing it changed.</p>`;
+}
+function planMd(){
+  const A=analyze();if(!A.n)return '';const L=plan(A),s=S.setup;
+  let m=`# ${A.co} content plan for AI search\n\n${L.sm}\n\n${L.run}\n\n${L.resS}\n\nThe run is a snapshot and shows association, not proof. Judge each piece by rerunning the same prompts after it ships.\n\n## The ${L.W.length} pieces\n\n| # | Piece | Buyer stage | Suggested address | Named now |\n|---|---|---|---|---|\n`;
+  m+=L.W.map(w=>`| ${w.i} | ${w.title} | ${w.stage} | ${w.addr} | ${w.base[1]?w.base[0]+' of '+w.base[1]:'–'} |`).join('\n');
+  m+=`\n\n## Rules for every piece\n\n| Rule | What the run showed |\n|---|---|\n`+L.rules.map(r=>`| ${r[0]} | ${r[1]} |`).join('\n');
+  for(const n of[1,2,3,4,5]){m+=`\n\n## Workstream ${n}: ${L.wsN[n]}\n\n${L.wsWhy[n].trim()}\n`;for(const w of L.W.filter(w=>w.ws===n))m+=`\n### ${w.i}. ${w.title}\n\n- **What:** ${w.what}\n- **Why:** ${w.why.trim()||'Not enough answers yet.'}\n- **How:** ${w.how}\n- Baseline: named in ${w.base[0]} of ${w.base[1]} answers on ${w.ids.join(', ')}.\n`}
+  m+=`\n## Order of work\n\n`+L.dec.map((d,i)=>`${i+1}. ${d}`).join('\n')+`\n\n| Phase | Pieces |\n|---|---|\n`+L.ph.map((l,i)=>`| ${i+1} | ${l.map(w=>w.i).join(', ')} |`).join('\n');
+  m+=`\n\n## Measurement\n\n- Server logs: count OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User and Googlebot visits per new page each week; verify against published IP ranges.\n- Staggered release: rerun all ${S.prompts.length} prompts weekly (${S.prompts.length*s.models.length*s.rounds} answers), two baseline weeks first, one piece a week, compare target prompts with untouched control prompts.\n\n## Prompts\n\n`+S.prompts.map(p=>`- ${p.id} (${STAGES[p.stage]}): ${p.text}${p.src&&p.src.length?' _(from: '+[...new Set(p.src.map(x=>x.kind==='suggest'?'autocomplete':regDom(x.url)||x.title))].join(', ')+')_':''}`).join('\n')+(S.research.length?`\n\n## Research sources\n\n`+S.research.map(c=>`- ${srcName(c)}${/^https?:/.test(c.url)?' '+c.url:''}`).join('\n'):'')+'\n';
+  return m;
+}
+
+/* ---------- demo ---------- */
+function demo(){
+  S=blank();S.demo=true;Object.assign(S.setup,{name:'Northfield',domain:'northfield.example',aliases:'Northfield Analytics',desc:'Product analytics software for startups',ind:'saas',comp:'Brightlane, brightlane.example\nCobalt Metrics, cobaltmetrics.example\nTallyhouse, tallyhouse.example',cat:'product analytics platform',job:'tracking product usage',buyer:'startup',roles:'product managers, founders, growth teams',rounds:3});
+  const G_='https://www.google.com/search?q=';
+  S.research=[
+   {src:'suggest',url:G_+'product+analytics+platforms',title:'Google autocomplete: product analytics platforms',s:['product analytics platforms comparison','product analytics platforms for startups','best product analytics platforms 2026','product analytics platforms open source']},
+   {src:'suggest',url:G_+'tracking+product+usage',title:'Google autocomplete: tracking product usage',s:['tracking product usage metrics','tracking product usage without engineers','how much does tracking product usage cost','tracking product usage cost per event']},
+   {src:'suggest',url:G_+'northfield',title:'Google autocomplete: northfield',s:['northfield pricing','northfield vs brightlane','is northfield free','northfield reviews reddit','northfield alternatives','is northfield legit']},
+   {src:'suggest',url:G_+'how+product+analytics+platform',title:'Google autocomplete: how product analytics platform',s:['how do product analytics platforms work','how to choose a product analytics platform','what does a product analytics platform do','should startups pay for a product analytics platform']},
+   {url:'https://www.reddit.com/r/startups/comments/demo1/which_product_analytics_tool/',title:'r/startups thread',group:'forum',h:['Which product analytics tool should a seed-stage startup use?'],q:['Is it worth paying for product analytics or should we build our own dashboards?','Can I just use ChatGPT to analyse our product usage data?','Anyone moved from Brightlane to something cheaper?'],t:['Brightlane pricing jumped once we passed one million events, so we started looking around.','Honestly the tracking plan matters more than the product analytics tool you pick.','Setup took two weeks because of the tracking plan, not because of the tool.','We hit the event limit every month and the overage fees added up fast.']},
+   {url:'https://www.g2.com/categories/product-analytics',title:'Product analytics software category',group:'dir',h:['Best product analytics tools for startups','Which product analytics tool is easiest to set up?'],q:['Is product analytics worth it before product-market fit?','Do I need a data engineer to use product analytics?'],t:['Reviewers say the tracking plan is the hardest part of getting started with product analytics.','Several reviewers mention event limits and overage fees as the main cost surprise.']},
+   {url:'https://northfield.example/faq',title:'Northfield FAQ',q:['How much does product analytics cost?','Is my product analytics data secure?','How long does product analytics setup take?'],t:['The Starter plan costs $49 per month for up to one million events.','Setup takes under an hour for most teams using our snippet and tracking plan template.']}
+  ].map(c=>({v:1,kind:'capture',src:'',group:'',q:[],h:[],s:[],t:[],at:'2026-12-01T12:00:00Z',...c}));
+  S.prompts=pickPrompts(research().G,26,false);
+  S.extra={at:'2026-12-01',presence:[{domain:'g2.com',group:'dir',listed:true},{domain:'capterra.com',group:'dir',listed:false},{domain:'trustradius.com',group:'dir',listed:false}],news:[{subject:'Northfield',outlet:'TechCrunch',title:'Northfield raises Series A'}],facts:{price:[{value:'$49 per month'}],time:[{value:'under an hour'}]},same_name:{same_name:[{title:'Northfield, Illinois'}]}};
+  let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(R()*a.length)];
+  const rv=[['Brightlane','brightlane.example',.55],['Cobalt Metrics','cobaltmetrics.example',.4],['Tallyhouse','tallyhouse.example',.25]];
+  const pool={dir:['https://www.g2.com/categories/product-analytics','https://www.capterra.com/product-analytics-software/','https://www.trustradius.com/product-analytics','https://www.g2.com/products/northfield/reviews'],press:['https://techcrunch.com/2026/03/northfield-raises-series-a/','https://venturebeat.com/ai/product-analytics-2026/','https://www.forbes.com/advisor/business/best-product-analytics-tools/'],forum:['https://www.reddit.com/r/startups/comments/abc123/which_analytics_tool/','https://www.reddit.com/r/ProductManagement/comments/def456/northfield_vs_brightlane/','https://news.ycombinator.com/item?id=4100000'],video:['https://www.youtube.com/watch?v=demo1234'],profile:['https://www.crunchbase.com/organization/northfield-analytics','https://en.wikipedia.org/wiki/Product_analytics'],other:['https://blog.example-vendor.example/best-product-analytics-tools-2026','https://some-review-site.example/northfield-pricing','https://some-review-site.example/northfield-alternatives']};
+  const fact=['Northfield pricing starts at $49 per month.','Northfield costs $59/month for the starter plan.','Northfield charges from $500 a year.','Northfield says setup takes under an hour.','Northfield reports setup in 2 days for most teams.'];
+  for(let r=1;r<=3;r++)for(const p of S.prompts)for(const m of S.setup.models){
+    if(r===3&&R()<.35)continue;const br=isBr(p);const pm=br?.92:{P:.03,E:.1,C:.32,V:.2}[p.stage];const me=R()<pm;
+    let t=`Here is an overview for "${p.text}"\n\n`;const urls=[];
+    if(me){t+=pick(fact)+' Northfield is a product analytics platform for startups.\n';if(R()<(br?.5:.25))urls.push('https://northfield.example/'+pick(['features','blog/product-analytics-guide','customers','pricing-faq']))}
+    for(const[n,d,q]of rv)if(R()<(p.stage==='P'?q*.4:q)){t+=`${n} is often recommended for teams that need dashboards quickly.\n`;if(R()<.6)urls.push(`https://${d}/`+pick(['pricing','blog/best-product-analytics-tools-'+YEAR,'compare/'+slug(n)+'-vs-northfield','alternatives/northfield-alternatives']))}
+    const k=2+Math.floor(R()*4);for(let i=0;i<k;i++){const g=pick(['dir','dir','press','forum','forum','profile','other','other',m==='Gemini'?'forum':'video']);urls.push(pick(pool[g]))}
+    t+='\nSources:\n'+[...new Set(urls)].map((u,i)=>`[${i+1}] ${u}`).join('\n');
+    const se=[`best ${S.setup.cat} ${R()<.4?YEAR:''}`.trim(),R()<.3?'northfield pricing':`${S.setup.job} cost`,R()<.3?`${S.setup.cat} for startups reviews`:''].filter(Boolean).join('\n');
+    S.answers[akey(p.id,m,r)]={text:t,searches:m==='Perplexity'?'':se};
+  }
+}
+
+/* ---------- import / export ---------- */
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows}
+function bulk(){const t=$('#bulk').value.trim();let recs=[];try{if(t.startsWith('[')||t.startsWith('{')){const j=JSON.parse(t);recs=Array.isArray(j)?j:[j]}else{const r=parseCSV(t),h=r.shift().map(x=>x.trim().toLowerCase());recs=r.filter(x=>x.length>1).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])))}}catch(e){$('#bulkMsg').textContent='Could not read that: '+e.message;return}
+  let ok=0,bad=0;for(const r of recs){const p=S.prompts.find(x=>x.id===String(r.prompt).trim()||x.text===String(r.prompt).trim());const m=MODELS.map(x=>x[0]).find(x=>x.toLowerCase()===String(r.model||'').trim().toLowerCase());const rd=Math.min(Math.max(parseInt(r.round)||1,1),3);
+   if(!p||!m||!r.answer){bad++;continue}if(!S.setup.models.includes(m))S.setup.models.push(m);if(rd>S.setup.rounds)S.setup.rounds=rd;S.answers[akey(p.id,m,rd)]={text:String(r.answer),searches:String(r.searches||'').split('|').join('\n')};ok++}
+  S.demo=false;AC=null;save();$('#bulkMsg').textContent=`Imported ${ok}${bad?`, skipped ${bad} (prompt or model not matched, or no answer)`:''}.`;renderAll()}
+let DL=null,SAMPLE=null;
+async function offer(name,data,msgEl,type){if(DL){try{await DL.save({filename:name,data});msgEl.textContent='Saved '+name+'.';return}catch(e){}}try{await navigator.clipboard.writeText(data);msgEl.textContent='Copied to the clipboard. Paste it into a file named '+name+'.'}catch(e){msgEl.textContent='Your browser blocked the copy.'}}
+
+/* ---------- views ---------- */
+const VIEWS=['setup','research','prompts','sources','run','analysis','plan'];
+function show(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:(S.prompts.length?'analysis':'setup');VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));$$('nav.steps a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));R[v]();}
+const R={setup:renderSetup,research:renderResearch,prompts:renderPrompts,sources:renderSources,run:renderRun,analysis:renderAnalysis,plan:renderPlan};
+function renderAll(){AC=null;renderHeader();show()}
+
+/* ---------- events ---------- */
+S=loadState();if(!S)demo();
+window.addEventListener('hashchange',show);
+const ro=new ResizeObserver(drawScale);ro.observe($('#scale'));
+$('#f-ind').addEventListener('change',()=>{phs();hint()});$('#f-desc').addEventListener('input',hint);$('#f-rounds').addEventListener('change',effort);$('#f-models').addEventListener('change',effort);
+$('#genBtn').onclick=()=>{if(!$('#f-name').value.trim()){$('#setupMsg').textContent='Add the company name first.';$('#f-name').focus();return}readSetup();S.demo=false;AC=null;save();renderHeader();$('#setupMsg').textContent='Saved.';location.hash='research'};
+let armed=false;$('#newBtn').onclick=()=>{if(!armed){armed=true;$('#newBtn').textContent='Press again to clear everything';setTimeout(()=>{armed=false;$('#newBtn').textContent='Start a new audit'},4000);return}armed=false;S=blank();save();$('#newBtn').textContent='Start a new audit';renderAll();$('#setupMsg').textContent='Cleared. Fill in the company to begin.'};
+$('#pBody').addEventListener('change',e=>{const i=e.target.dataset.i;if(i===undefined)return;S.prompts[i][e.target.dataset.k]=e.target.value;if(e.target.dataset.k==='text'&&S.prompts[i].origin!=='template')S.prompts[i].tags=classifyQ(e.target.value).tags;AC=null;save();if(e.target.dataset.k==='text')renderPrompts()});
+$('#pBody').addEventListener('click',e=>{const i=e.target.dataset.del;if(i===undefined)return;S.prompts.splice(+i,1);AC=null;save();renderPrompts()});
+$('#addP').onclick=()=>{let n=1;while(S.prompts.some(p=>p.id==='U'+n))n++;S.prompts.push({id:'U'+n,stage:'E',text:'',tags:'',origin:'manual'});save();renderPrompts();const ins=$$('#pBody input');ins[ins.length-1]?.focus()};
+$('#copyP').onclick=async()=>{try{await navigator.clipboard.writeText(S.prompts.map(p=>p.id+'\t'+p.text).join('\n'));$('#pMsg').textContent='Copied.'}catch(e){$('#pMsg').textContent='Copy blocked by the browser.'}};
+$('#aiP').onclick=async()=>{if(!SAMPLE)return;const{G}=research();if(!G.length){$('#pMsg').textContent='Collect research first.';return}$('#pMsg').textContent='Asking Claude…';const f=F();
+  const cand=G.slice(0,120).map((g,i)=>({id:'q'+i,g})),pass=[];S.research.forEach((c,ci)=>c.t.slice(0,10).forEach((t,ti)=>{if(pass.length<60)pass.push({id:'t'+ci+'_'+ti,text:t.slice(0,280),c})}));
+  try{const out=await SAMPLE.json(`You turn collected buyer research into prompts for an AI search visibility audit of ${S.setup.name} (${S.setup.desc||f.cat}). Competitors: ${comps().map(c=>c.name).join(', ')||'none given'}.\nUsing ONLY the research below, write up to 12 new prompts a real buyer would type into ChatGPT. Keep the buyer's own wording where you can. Every prompt must be grounded in one or more research items, listed by id in "from". Do not repeat these existing prompts:\n${S.prompts.map(p=>'- '+p.text).join('\n')}\nStages: P = problem, no product in mind; E = exploring kinds of solution; C = comparing providers; V = checking a named company.\nReturn only JSON: [{"stage":"P|E|C|V","text":"...","from":["q3","t1_2"]}]\n\nQUESTIONS AND SEARCHES:\n${cand.map(c=>c.id+': '+c.g.text).join('\n')}\n\nPASSAGES FROM FORUMS, REVIEWS AND NOTES:\n${pass.map(p=>p.id+': '+p.text).join('\n')}`,{modelTier:'default'});
+   const arr=Array.isArray(out)?out:(out&&out.prompts)||[];let k=0;
+   for(const o of arr){if(!o||typeof o.text!=='string'||!STAGES[o.stage]||!Array.isArray(o.from))continue;const src=[];
+     for(const id of o.from){const q=cand.find(c=>c.id===id),t=pass.find(p=>p.id===id);if(q)src.push(...q.g.src);if(t)src.push({url:t.c.url,title:srcName(t.c),kind:srcKind(t.c)})}
+     if(!src.length)continue;const text=o.text.slice(0,300).trim(),id=o.stage+'-'+hash(text);if(S.prompts.some(p=>p.id===id))continue;S.prompts.push({id,stage:o.stage,text,tags:classifyQ(text).tags,src:src.slice(0,6),n:src.length,origin:'claude'});k++}
+   AC=null;save();renderPrompts();$('#pMsg').textContent=`Added ${k} prompts, each tied to the research it came from. Prompts Claude could not tie to the research were dropped.`}catch(e){if(e&&e.code==='not_granted'){$('#aiP').hidden=true;$('#pMsg').textContent=''}else $('#pMsg').textContent='Claude could not answer just now. Try again in a minute.'}};
+$('#tplP').onclick=()=>{S.prompts=templatePrompts().concat(S.prompts.filter(p=>p.origin==='manual'));AC=null;save();renderPrompts();$('#pMsg').textContent='Template prompts in place. They are not built from research.'};
+$('#cpBm').onclick=async()=>{try{await navigator.clipboard.writeText(BOOKMARK);$('#resMsg').textContent='Bookmarklet code copied. Make a new bookmark and paste it as the address.'}catch(e){$('#resIn').value=BOOKMARK;$('#resIn').select();$('#resMsg').textContent='Copy blocked: the code is in the box below, selected.'}};
+$('#bm').onclick=e=>{e.preventDefault();$('#resMsg').textContent='Drag the orange button to your bookmarks bar, then press it on the page you want to capture.'};
+$('#resAdd').onclick=()=>{LASTIMPORT='';const n=importText($('#resIn').value,$('#resLbl').value.trim());if(!n){$('#resMsg').textContent='Nothing to add.';return}$('#resIn').value='';$('#resLbl').value='';S.demo=false;AC=null;save();renderHeader();renderResearch();$('#resMsg').textContent=LASTIMPORT||`Added ${n} source${n>1?'s':''}.`};
+$('#resFile').addEventListener('change',async e=>{LASTIMPORT='';let n=0;for(const f of e.target.files){try{n+=importText(await f.text(),$('#resLbl').value.trim()||f.name)}catch(err){}}e.target.value='';S.demo=false;AC=null;save();renderHeader();renderResearch();$('#resMsg').textContent=LASTIMPORT||`Added ${n} source${n===1?'':'s'}.`});
+$('#v-research').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm!==undefined){S.research.splice(+b.dataset.rm,1);save();renderResearch()}
+  if(b.dataset.off!==undefined){const o=research().off[+b.dataset.off];if(o){const c=classifyQ(o.text);S.prompts.push({id:c.stage+'-'+hash(o.text),stage:c.stage,text:o.text,tags:c.tags,src:[o.src],n:1,origin:'manual'});AC=null;save();b.textContent='Added';b.disabled=true}}
+  if(b.id==='buildP'){const{G}=research();if(!G.length&&!$('#fillT').checked){$('#buildMsg').textContent='No buyer questions found yet. Collect some pages first.';return}
+    const had=Object.keys(S.answers).length;S.prompts=pickPrompts(G,+$('#nP').value,$('#fillT').checked);S.demo=false;AC=null;save();renderHeader();
+    $('#buildMsg').textContent=`${S.prompts.length} prompts built.${had?' Answers to prompts that stayed are kept.':''}`;location.hash='prompts'}});
+$('#saveCustom').onclick=()=>{S.setup.custom=$('#f-custom').value;AC=null;save();renderSources();$('#srcMsg').textContent='Saved.'};
+$('#v-run').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){if($('#ansT'))saveAns();CUR=b.dataset.k;renderRun();$('#editor').scrollIntoView({block:'start'});return}
+  if(b.id==='cpPrompt'){try{await navigator.clipboard.writeText($('#ptext').textContent);$('#cpMsg').textContent='Copied.'}catch(err){$('#cpMsg').textContent='Copy blocked; select the text instead.'}}
+  if(b.id==='saveA'){saveAns();renderHeader();renderRun();$('#aMsg').textContent='Saved.'}
+  if(b.id==='saveNext'){saveAns();renderHeader();CUR=nextEmpty(CUR);renderRun();$('#ansT').focus()}
+  if(b.id==='clrA'){delete S.answers[CUR];AC=null;save();renderHeader();renderRun()}
+  if(b.id==='bulkBtn')bulk();});
+$('#bulkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#bulk').value=await f.text();e.target.value='';bulk()});
+$('#planOut').addEventListener('click',e=>{const j=e.target.dataset.jump;if(j){e.preventDefault();document.getElementById(j)?.scrollIntoView({block:'start'})}});
+$('#cpPlan').onclick=async()=>{const m=planMd();if(!m){$('#planMsg').textContent='Nothing to copy yet.';return}try{await navigator.clipboard.writeText(m);$('#planMsg').textContent='Plan copied as Markdown.'}catch(e){$('#planMsg').textContent='Copy blocked by the browser.'}};
+$('#dlPlan').onclick=()=>offer(slug(S.setup.name||'audit')+'-ai-search-plan.md',planMd(),$('#planMsg'));
+$('#dlProj').onclick=()=>offer(slug(S.setup.name||'audit')+'-ai-search-audit.json',JSON.stringify(S),$('#planMsg'));
+$('#ldProj').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.v!==1||!j.setup)throw new Error('not a project file');S=j;AC=null;save();renderAll();$('#planMsg').textContent='Opened '+f.name+'.'}catch(err){$('#planMsg').textContent='Could not open that file: '+err.message}});
+renderAll();
+window.__aeo={research:()=>research(),pick:(G,n)=>pickPrompts(G,n,false),load:(j)=>{S=blank();importBundle(j);AC=null;return S.prompts.length}};
+try{if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(d){DL=d;$('#dlPlan').hidden=false}}).catch(()=>{});claude.use('sample').then(s=>{if(s){SAMPLE=s;$('#aiP').hidden=false}}).catch(()=>{})}}catch(e){}
+}
+</script>
+</body>
+</html>

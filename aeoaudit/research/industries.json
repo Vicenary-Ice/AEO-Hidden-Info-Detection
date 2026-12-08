@@ -1,0 +1,1098 @@
+{
+ "_about": "Industry profiles shared by the research command (aeoaudit/research) and the web tool (web/index.html). Each profile lists the sites AI answers in that industry tend to draw on, grouped by kind, plus buyer defaults, the proof page, trust questions and the compliance note the plan uses. Edit here, then run: python scripts/sync_web_profiles.py",
+ "groups": {
+  "own": "Your site",
+  "rival": "Competitors",
+  "dir": "Directories & reviews",
+  "press": "Press & trade media",
+  "forum": "Forums & communities",
+  "video": "Video",
+  "auth": "Authorities & reference",
+  "market": "Marketplaces & registries",
+  "profile": "Company profiles",
+  "other": "Other sites (blogs, vendors)"
+ },
+ "generic": {
+  "press": [
+   "forbes.com",
+   "techcrunch.com",
+   "businessinsider.com",
+   "nytimes.com",
+   "wsj.com",
+   "reuters.com",
+   "bloomberg.com",
+   "cnbc.com",
+   "theverge.com",
+   "axios.com",
+   "ft.com",
+   "wired.com",
+   "fastcompany.com",
+   "inc.com",
+   "entrepreneur.com"
+  ],
+  "forum": [
+   "reddit.com",
+   "quora.com",
+   "news.ycombinator.com",
+   "stackexchange.com",
+   "stackoverflow.com",
+   "medium.com",
+   "substack.com"
+  ],
+  "video": [
+   "youtube.com",
+   "youtu.be",
+   "vimeo.com",
+   "tiktok.com"
+  ],
+  "profile": [
+   "wikipedia.org",
+   "crunchbase.com",
+   "linkedin.com",
+   "pitchbook.com",
+   "glassdoor.com",
+   "cbinsights.com",
+   "tracxn.com",
+   "zoominfo.com"
+  ],
+  "dir": [
+   "g2.com",
+   "trustpilot.com",
+   "bbb.org",
+   "capterra.com"
+  ]
+ },
+ "industries": {
+  "legal": {
+   "name": "Legal services & legal tech",
+   "keywords": [
+    "law",
+    "legal",
+    "lawyer",
+    "attorney",
+    "contract",
+    "counsel",
+    "litigation",
+    "paralegal"
+   ],
+   "category": "AI law firm",
+   "job": "contract review",
+   "buyer": "startup",
+   "roles": "founders, sales teams, in-house legal, procurement",
+   "sources": {
+    "dir": [
+     "g2.com",
+     "capterra.com",
+     "legaltechnologyhub.com",
+     "avvo.com",
+     "justia.com",
+     "martindale.com",
+     "lawyers.com",
+     "superlawyers.com",
+     "chambers.com",
+     "legal500.com"
+    ],
+    "press": [
+     "abovethelaw.com",
+     "law.com",
+     "abajournal.com",
+     "artificiallawyer.com",
+     "lawnext.com",
+     "lawyerist.com",
+     "legalfutures.co.uk"
+    ],
+    "auth": [
+     "americanbar.org",
+     "cornell.edu",
+     "nolo.com",
+     "uscourts.gov",
+     "sra.org.uk"
+    ]
+   },
+   "review_site": "G2",
+   "metric": "turnaround",
+   "proof_page": {
+    "title": "What a lawyer reviews and who is liable",
+    "what": "Which tasks are automated, which a licensed lawyer reviews, who signs, and what insurance covers a mistake."
+   },
+   "trust_questions": [
+    "Is the work covered by legal privilege?",
+    "Is client data used to train AI?",
+    "Where is data stored, and for how long?",
+    "Which security audits have been passed?",
+    "Which jurisdictions are covered?"
+   ],
+   "compliance": "Have a licensed attorney clear every claim about a named competitor under attorney advertising rules.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "Does a lawyer actually review the work of a {cat}, and who is liable for mistakes?",
+     "tags": "proof"
+    },
+    {
+     "stage": "V",
+     "text": "Is attorney-client privilege kept when I use a {cat}?",
+     "tags": "trust"
+    },
+    {
+     "stage": "P",
+     "text": "A customer sent us their own contract. What should a {buyer} push back on?",
+     "tags": "situ"
+    }
+   ]
+  },
+  "saas": {
+   "name": "B2B software & SaaS",
+   "keywords": [
+    "software",
+    "saas",
+    "platform",
+    "crm",
+    "analytics",
+    "automation",
+    "b2b",
+    "dashboard",
+    "workflow",
+    "app"
+   ],
+   "category": "project management software",
+   "job": "tracking projects",
+   "buyer": "mid-size company",
+   "roles": "operations leads, IT, finance, team managers",
+   "sources": {
+    "dir": [
+     "g2.com",
+     "capterra.com",
+     "trustradius.com",
+     "getapp.com",
+     "softwareadvice.com",
+     "gartner.com",
+     "producthunt.com",
+     "saasworthy.com",
+     "sourceforge.net"
+    ],
+    "press": [
+     "venturebeat.com",
+     "zdnet.com",
+     "techradar.com",
+     "pcmag.com",
+     "siliconangle.com"
+    ],
+    "market": [
+     "salesforce.com",
+     "atlassian.com",
+     "apps.apple.com",
+     "zapier.com"
+    ]
+   },
+   "review_site": "G2",
+   "metric": "setup time",
+   "proof_page": {
+    "title": "Implementation, support and uptime",
+    "what": "How long setup takes, what each support tier includes, and published uptime with its status history."
+   },
+   "trust_questions": [
+    "Which security certifications (SOC 2, ISO 27001) does it hold?",
+    "Is customer data used to train AI?",
+    "Where is data hosted?",
+    "How do SSO and access controls work?",
+    "What happens to data after cancelling?"
+   ],
+   "compliance": "Check comparison claims with legal; cite each rival's own pricing page and the date it was checked.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "How long does it take to implement {cat}?",
+     "tags": "speed"
+    },
+    {
+     "stage": "V",
+     "text": "Which {cat} is SOC 2 compliant?",
+     "tags": "trust"
+    },
+    {
+     "stage": "C",
+     "text": "Best {cat} for a {buyer} that integrates with the tools we already use",
+     "tags": "list"
+    }
+   ]
+  },
+  "dev": {
+   "name": "Developer tools & infrastructure",
+   "keywords": [
+    "api",
+    "developer",
+    "sdk",
+    "database",
+    "devops",
+    "infrastructure",
+    "cloud",
+    "open source",
+    "hosting",
+    "observability",
+    "deploy"
+   ],
+   "category": "developer platform",
+   "job": "deploying web apps",
+   "buyer": "engineering team",
+   "roles": "CTOs, platform engineers, indie developers",
+   "sources": {
+    "dir": [
+     "g2.com",
+     "stackshare.io",
+     "gartner.com",
+     "producthunt.com"
+    ],
+    "press": [
+     "thenewstack.io",
+     "infoq.com",
+     "theregister.com",
+     "arstechnica.com",
+     "devops.com"
+    ],
+    "forum": [
+     "dev.to",
+     "lobste.rs",
+     "hashnode.com"
+    ],
+    "market": [
+     "github.com",
+     "npmjs.com",
+     "pypi.org",
+     "hub.docker.com",
+     "marketplace.visualstudio.com"
+    ]
+   },
+   "review_site": "G2",
+   "metric": "latency",
+   "proof_page": {
+    "title": "Benchmarks and limits, with method",
+    "what": "Published performance numbers, rate limits and quotas, with a method others can reproduce."
+   },
+   "trust_questions": [
+    "Which compliance reports are available?",
+    "Where do data and code run?",
+    "What is the SLA, and the incident history?",
+    "Is it open source, and under which license?",
+    "How does the bill grow with usage?"
+   ],
+   "compliance": "Publish benchmark methods and versions; never benchmark a rival without stating settings and dates.",
+   "extra_prompts": [
+    {
+     "stage": "E",
+     "text": "Open source alternatives to {comp}",
+     "tags": "alt"
+    },
+    {
+     "stage": "V",
+     "text": "How does {cat} pricing scale with usage?",
+     "tags": "cost"
+    },
+    {
+     "stage": "P",
+     "text": "How do I migrate off {comp}?",
+     "tags": "situ"
+    }
+   ]
+  },
+  "shop": {
+   "name": "Consumer products & DTC brands",
+   "keywords": [
+    "shop",
+    "store",
+    "brand",
+    "product",
+    "apparel",
+    "skincare",
+    "beauty",
+    "mattress",
+    "furniture",
+    "gadget",
+    "consumer",
+    "ecommerce",
+    "shoes"
+   ],
+   "category": "running shoe",
+   "job": "running",
+   "buyer": "beginner runner",
+   "roles": "gift buyers, experienced buyers, budget shoppers",
+   "sources": {
+    "dir": [
+     "trustpilot.com",
+     "consumerreports.org",
+     "rtings.com",
+     "sitejabber.com"
+    ],
+    "press": [
+     "goodhousekeeping.com",
+     "cnet.com",
+     "tomsguide.com",
+     "people.com",
+     "buzzfeed.com",
+     "allure.com",
+     "runnersworld.com"
+    ],
+    "video": [
+     "instagram.com"
+    ],
+    "market": [
+     "amazon.com",
+     "walmart.com",
+     "target.com",
+     "etsy.com",
+     "bestbuy.com",
+     "ebay.com"
+    ]
+   },
+   "review_site": "Trustpilot",
+   "metric": "delivery time",
+   "proof_page": {
+    "title": "How it is made and tested",
+    "what": "Materials, sourcing, testing method and certifications, with numbers."
+   },
+   "trust_questions": [
+    "What is the return and refund policy?",
+    "What does the warranty cover?",
+    "Where is it made?",
+    "Which safety or quality certifications does it hold?",
+    "How long does shipping take?"
+   ],
+   "compliance": "Follow FTC rules on endorsements: disclose paid, gifted or affiliate reviews.",
+   "extra_prompts": [
+    {
+     "stage": "C",
+     "text": "Best budget {cat} in {year}",
+     "tags": "list cost"
+    },
+    {
+     "stage": "V",
+     "text": "Is {co} worth the money?",
+     "tags": "reviews"
+    },
+    {
+     "stage": "E",
+     "text": "What actually matters when buying a {cat}?",
+     "tags": "options"
+    }
+   ]
+  },
+  "health": {
+   "name": "Healthcare & health tech",
+   "keywords": [
+    "health",
+    "clinic",
+    "medical",
+    "doctor",
+    "therapy",
+    "dental",
+    "care",
+    "patient",
+    "telehealth",
+    "pharmacy",
+    "wellness",
+    "mental"
+   ],
+   "category": "telehealth service",
+   "job": "online therapy",
+   "buyer": "adult with anxiety",
+   "roles": "parents, employers, people with insurance, people paying cash",
+   "sources": {
+    "dir": [
+     "healthgrades.com",
+     "zocdoc.com",
+     "vitals.com",
+     "psychologytoday.com",
+     "ratemds.com"
+    ],
+    "press": [
+     "healthline.com",
+     "verywellhealth.com",
+     "statnews.com",
+     "fiercehealthcare.com",
+     "medicalnewstoday.com",
+     "verywellmind.com"
+    ],
+    "auth": [
+     "nih.gov",
+     "cdc.gov",
+     "medlineplus.gov",
+     "fda.gov",
+     "cms.gov",
+     "mayoclinic.org",
+     "clevelandclinic.org",
+     "webmd.com",
+     "nhs.uk",
+     "who.int"
+    ]
+   },
+   "review_site": "Healthgrades",
+   "metric": "wait time",
+   "proof_page": {
+    "title": "Who provides care, and clinical oversight",
+    "what": "Clinician credentials, where they are licensed, what is automated, and when care moves to in person."
+   },
+   "trust_questions": [
+    "Is the service HIPAA compliant?",
+    "Which insurance plans are accepted?",
+    "Who can see my health data?",
+    "Which states or countries are covered?",
+    "What happens in an emergency?"
+   ],
+   "compliance": "Have a licensed clinician review every health claim; make no outcome promises and follow privacy rules for patient stories.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "Does insurance cover {cat}?",
+     "tags": "cost"
+    },
+    {
+     "stage": "V",
+     "text": "Are the clinicians at {co} licensed?",
+     "tags": "proof"
+    },
+    {
+     "stage": "P",
+     "text": "When should I see someone in person instead of using a {cat}?",
+     "tags": "situ"
+    }
+   ]
+  },
+  "fin": {
+   "name": "Financial services & fintech",
+   "keywords": [
+    "bank",
+    "finance",
+    "fintech",
+    "loan",
+    "credit",
+    "insurance",
+    "invest",
+    "payments",
+    "payroll",
+    "accounting",
+    "tax",
+    "wealth",
+    "mortgage",
+    "card"
+   ],
+   "category": "business bank account",
+   "job": "business banking",
+   "buyer": "small business",
+   "roles": "founders, finance leads, freelancers",
+   "sources": {
+    "dir": [
+     "nerdwallet.com",
+     "bankrate.com",
+     "wallethub.com",
+     "g2.com",
+     "trustpilot.com"
+    ],
+    "press": [
+     "investopedia.com",
+     "fool.com",
+     "kiplinger.com",
+     "finextra.com",
+     "americanbanker.com",
+     "marketwatch.com"
+    ],
+    "forum": [
+     "bogleheads.org"
+    ],
+    "auth": [
+     "consumerfinance.gov",
+     "sec.gov",
+     "finra.org",
+     "fdic.gov",
+     "irs.gov",
+     "federalreserve.gov",
+     "fca.org.uk"
+    ]
+   },
+   "review_site": "Trustpilot",
+   "metric": "approval time",
+   "proof_page": {
+    "title": "Fees, regulation and how money is protected",
+    "what": "Every fee, the licensed or partner bank, deposit insurance, and how disputes are handled."
+   },
+   "trust_questions": [
+    "Is my money insured, and by whom?",
+    "Which entity is licensed or regulated?",
+    "How is my data shared?",
+    "Which fees apply, and when?",
+    "How are fraud and disputes handled?"
+   ],
+   "compliance": "Have compliance review every rate, fee and comparison claim; financial pages fall under advertising and disclosure rules.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "Is {co} FDIC insured or regulated?",
+     "tags": "trust"
+    },
+    {
+     "stage": "V",
+     "text": "What fees does {co} charge?",
+     "tags": "pricing"
+    },
+    {
+     "stage": "C",
+     "text": "Best {cat} with no monthly fees in {year}",
+     "tags": "list cost"
+    }
+   ]
+  },
+  "local": {
+   "name": "Local & home services",
+   "keywords": [
+    "plumber",
+    "plumbing",
+    "roofing",
+    "cleaning",
+    "hvac",
+    "electrician",
+    "landscaping",
+    "moving",
+    "repair",
+    "contractor",
+    "salon",
+    "pest",
+    "handyman"
+   ],
+   "category": "plumber",
+   "job": "replacing a water heater",
+   "buyer": "homeowner",
+   "roles": "landlords, property managers, renters",
+   "sources": {
+    "dir": [
+     "yelp.com",
+     "angi.com",
+     "homeadvisor.com",
+     "thumbtack.com",
+     "bbb.org",
+     "houzz.com",
+     "porch.com",
+     "google.com"
+    ],
+    "forum": [
+     "nextdoor.com",
+     "facebook.com"
+    ],
+    "auth": [
+     "energystar.gov",
+     "epa.gov"
+    ]
+   },
+   "review_site": "Google Business Profile",
+   "metric": "response time",
+   "proof_page": {
+    "title": "Licenses, insurance and guarantees",
+    "what": "License numbers, insurance, warranty terms, and how complaints are resolved."
+   },
+   "trust_questions": [
+    "Are you licensed and insured?",
+    "What does the warranty cover?",
+    "Do estimates cost anything?",
+    "How fast can someone come out?",
+    "Which areas do you serve?"
+   ],
+   "compliance": "Use only real reviews and never reward positive ones; check state licensing rules on advertising.",
+   "extra_prompts": [
+    {
+     "stage": "C",
+     "text": "Best {cat} {region}",
+     "tags": "list"
+    },
+    {
+     "stage": "V",
+     "text": "How do I check a {cat}'s license and insurance?",
+     "tags": "proof"
+    },
+    {
+     "stage": "P",
+     "text": "Is this an emergency? When to call a {cat} straight away",
+     "tags": "situ"
+    }
+   ]
+  },
+  "travel": {
+   "name": "Travel & hospitality",
+   "keywords": [
+    "hotel",
+    "travel",
+    "tour",
+    "resort",
+    "airline",
+    "vacation",
+    "booking",
+    "hostel",
+    "cruise",
+    "rental",
+    "inn"
+   ],
+   "category": "boutique hotel",
+   "job": "a weekend stay",
+   "buyer": "couple",
+   "roles": "families, business travellers, groups",
+   "sources": {
+    "dir": [
+     "tripadvisor.com",
+     "google.com",
+     "trustpilot.com"
+    ],
+    "press": [
+     "cntraveler.com",
+     "travelandleisure.com",
+     "lonelyplanet.com",
+     "timeout.com",
+     "afar.com",
+     "thepointsguy.com",
+     "fodors.com"
+    ],
+    "forum": [
+     "flyertalk.com"
+    ],
+    "video": [
+     "instagram.com"
+    ],
+    "market": [
+     "booking.com",
+     "expedia.com",
+     "airbnb.com",
+     "hotels.com",
+     "kayak.com",
+     "vrbo.com",
+     "getyourguide.com",
+     "viator.com"
+    ]
+   },
+   "review_site": "Tripadvisor and Google",
+   "metric": "price per night",
+   "proof_page": {
+    "title": "What a stay includes",
+    "what": "Rooms, prices by season, what is included, accessibility and cancellation terms."
+   },
+   "trust_questions": [
+    "What is the cancellation policy?",
+    "Is it accessible?",
+    "Are pets allowed?",
+    "Which fees are added at checkout?",
+    "Is it quiet and safe at night?"
+   ],
+   "compliance": "Show total prices with fees where local rules require it.",
+   "extra_prompts": [
+    {
+     "stage": "C",
+     "text": "Best {cat} {region} for a {buyer}",
+     "tags": "list"
+    },
+    {
+     "stage": "V",
+     "text": "Is {co} worth it? Honest reviews",
+     "tags": "reviews"
+    },
+    {
+     "stage": "E",
+     "text": "Where to stay {region}: which area is best?",
+     "tags": "options"
+    }
+   ]
+  },
+  "estate": {
+   "name": "Real estate & property",
+   "keywords": [
+    "real estate",
+    "realtor",
+    "property",
+    "homes",
+    "apartment",
+    "brokerage",
+    "agent",
+    "proptech",
+    "listing"
+   ],
+   "category": "real estate agent",
+   "job": "selling a house",
+   "buyer": "first-time seller",
+   "roles": "buyers, investors, landlords",
+   "sources": {
+    "dir": [
+     "zillow.com",
+     "realtor.com",
+     "redfin.com",
+     "homelight.com",
+     "yelp.com",
+     "google.com"
+    ],
+    "press": [
+     "inman.com",
+     "therealdeal.com",
+     "housingwire.com",
+     "bankrate.com",
+     "nerdwallet.com"
+    ],
+    "forum": [
+     "biggerpockets.com"
+    ],
+    "auth": [
+     "nar.realtor",
+     "hud.gov",
+     "consumerfinance.gov"
+    ],
+    "market": [
+     "apartments.com",
+     "trulia.com"
+    ]
+   },
+   "review_site": "Zillow and Google",
+   "metric": "days on market",
+   "proof_page": {
+    "title": "Fees, commission and what you get",
+    "what": "The fee or commission, the services included, and recent results with dates."
+   },
+   "trust_questions": [
+    "How is commission structured?",
+    "Who represents whom?",
+    "What does the fee include?",
+    "How are offers handled?",
+    "Which licenses do agents hold?"
+   ],
+   "compliance": "Follow fair housing and broker advertising rules; state license numbers where required.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "How much commission does {co} charge?",
+     "tags": "pricing"
+    },
+    {
+     "stage": "C",
+     "text": "Best {cat} {region} {year}",
+     "tags": "list"
+    },
+    {
+     "stage": "P",
+     "text": "How long does {job} take {region}?",
+     "tags": "speed"
+    }
+   ]
+  },
+  "edu": {
+   "name": "Education & online learning",
+   "keywords": [
+    "course",
+    "school",
+    "bootcamp",
+    "learning",
+    "education",
+    "tutoring",
+    "university",
+    "training",
+    "certification",
+    "edtech",
+    "academy"
+   ],
+   "category": "coding bootcamp",
+   "job": "learning to code",
+   "buyer": "career changer",
+   "roles": "students, employers paying for training, parents",
+   "sources": {
+    "dir": [
+     "coursereport.com",
+     "switchup.org",
+     "niche.com",
+     "usnews.com",
+     "classcentral.com",
+     "trustpilot.com"
+    ],
+    "press": [
+     "insidehighered.com",
+     "edsurge.com",
+     "chronicle.com"
+    ],
+    "auth": [
+     "ed.gov",
+     "bls.gov"
+    ],
+    "market": [
+     "coursera.org",
+     "edx.org",
+     "udemy.com"
+    ]
+   },
+   "review_site": "Course Report",
+   "metric": "completion rate",
+   "proof_page": {
+    "title": "Outcomes, with method",
+    "what": "Completion, job placement and salary outcomes, with the cohort, period and method."
+   },
+   "trust_questions": [
+    "Is it accredited?",
+    "What are the refund terms?",
+    "How are outcomes measured?",
+    "Is financing or aid available?",
+    "Who teaches?"
+   ],
+   "compliance": "Report outcomes with cohort and method; regulators act against unsupported job or salary claims.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "Is a {cat} worth it in {year}?",
+     "tags": "quality"
+    },
+    {
+     "stage": "V",
+     "text": "What are {co}'s job placement rates?",
+     "tags": "proof"
+    },
+    {
+     "stage": "E",
+     "text": "{cat} vs a college degree vs teaching yourself",
+     "tags": "options"
+    }
+   ]
+  },
+  "agency": {
+   "name": "Agencies & professional services",
+   "keywords": [
+    "agency",
+    "consulting",
+    "consultancy",
+    "marketing",
+    "seo",
+    "design studio",
+    "accounting firm",
+    "recruiting",
+    "staffing",
+    "advisory"
+   ],
+   "category": "B2B marketing agency",
+   "job": "lead generation",
+   "buyer": "SaaS company",
+   "roles": "founders, marketing leads, CMOs",
+   "sources": {
+    "dir": [
+     "clutch.co",
+     "upcity.com",
+     "designrush.com",
+     "goodfirms.co",
+     "themanifest.com",
+     "sortlist.com"
+    ],
+    "press": [
+     "adweek.com",
+     "adage.com",
+     "marketingweek.com",
+     "searchengineland.com",
+     "marketingdive.com"
+    ],
+    "market": [
+     "upwork.com",
+     "fiverr.com"
+    ]
+   },
+   "review_site": "Clutch",
+   "metric": "time to first results",
+   "proof_page": {
+    "title": "How we work and what it costs",
+    "what": "Team, process, timeline, pricing model and which results are measured."
+   },
+   "trust_questions": [
+    "Who will work on the account?",
+    "How is pricing structured?",
+    "How long is the contract?",
+    "Who owns the work?",
+    "How are results reported?"
+   ],
+   "compliance": "Use only named, approved client results, and give the period and baseline for every number.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "How much does a {cat} charge per month?",
+     "tags": "cost"
+    },
+    {
+     "stage": "E",
+     "text": "Should a {buyer} hire a {cat} or build a team in-house?",
+     "tags": "options"
+    },
+    {
+     "stage": "V",
+     "text": "How do I vet a {cat}?",
+     "tags": "quality"
+    }
+   ]
+  },
+  "food": {
+   "name": "Restaurants & food",
+   "keywords": [
+    "restaurant",
+    "cafe",
+    "bar",
+    "bakery",
+    "food",
+    "dining",
+    "catering",
+    "coffee",
+    "pizza",
+    "kitchen",
+    "bistro"
+   ],
+   "category": "Italian restaurant",
+   "job": "a date night dinner",
+   "buyer": "couple",
+   "roles": "groups, families, tourists",
+   "sources": {
+    "dir": [
+     "yelp.com",
+     "tripadvisor.com",
+     "google.com",
+     "opentable.com",
+     "resy.com",
+     "theinfatuation.com",
+     "michelin.com"
+    ],
+    "press": [
+     "eater.com",
+     "timeout.com",
+     "bonappetit.com",
+     "foodandwine.com"
+    ],
+    "video": [
+     "instagram.com"
+    ],
+    "market": [
+     "doordash.com",
+     "ubereats.com",
+     "grubhub.com"
+    ]
+   },
+   "review_site": "Google and Yelp",
+   "metric": "price per person",
+   "proof_page": {
+    "title": "Menu, prices and hours as text",
+    "what": "The full menu with prices, hours, dietary options and booking rules as page text, not a PDF or image."
+   },
+   "trust_questions": [
+    "Do you take reservations?",
+    "Which dietary needs can you meet?",
+    "Is there parking?",
+    "Is it good for groups?",
+    "Is it kid-friendly?"
+   ],
+   "compliance": "Never post or buy reviews; keep allergy statements accurate.",
+   "extra_prompts": [
+    {
+     "stage": "C",
+     "text": "Best {cat} {region} for {job}",
+     "tags": "list"
+    },
+    {
+     "stage": "V",
+     "text": "Does {co} take reservations?",
+     "tags": "proof"
+    },
+    {
+     "stage": "E",
+     "text": "Where to eat {region} on a budget",
+     "tags": "cost"
+    }
+   ]
+  },
+  "sec": {
+   "name": "Cybersecurity",
+   "keywords": [
+    "security",
+    "cyber",
+    "siem",
+    "endpoint",
+    "firewall",
+    "identity",
+    "zero trust",
+    "threat",
+    "vulnerability",
+    "soc 2"
+   ],
+   "category": "endpoint security platform",
+   "job": "protecting laptops and servers",
+   "buyer": "mid-market IT team",
+   "roles": "CISOs, security analysts, IT managers",
+   "sources": {
+    "dir": [
+     "gartner.com",
+     "g2.com",
+     "peerspot.com",
+     "trustradius.com",
+     "forrester.com",
+     "capterra.com"
+    ],
+    "press": [
+     "darkreading.com",
+     "securityweek.com",
+     "bleepingcomputer.com",
+     "csoonline.com",
+     "theregister.com",
+     "helpnetsecurity.com"
+    ],
+    "auth": [
+     "cisa.gov",
+     "nist.gov",
+     "mitre.org",
+     "owasp.org"
+    ]
+   },
+   "review_site": "Gartner Peer Insights",
+   "metric": "time to detect",
+   "proof_page": {
+    "title": "Independent test results",
+    "what": "Third-party test results such as MITRE ATT&CK evaluations, the detection method, and known limits."
+   },
+   "trust_questions": [
+    "Which certifications (SOC 2, ISO 27001, FedRAMP) are held?",
+    "Where is telemetry stored?",
+    "How are incidents disclosed?",
+    "What is the response SLA?",
+    "Is customer data used to train models?"
+   ],
+   "compliance": "Back every detection or efficacy claim with a named, dated test, and avoid disparaging named rivals.",
+   "extra_prompts": [
+    {
+     "stage": "V",
+     "text": "How does {co} do in independent tests?",
+     "tags": "quality"
+    },
+    {
+     "stage": "C",
+     "text": "{cat} leaders according to analysts in {year}",
+     "tags": "list"
+    },
+    {
+     "stage": "P",
+     "text": "How do I evaluate {cat} vendors?",
+     "tags": "quality"
+    }
+   ]
+  },
+  "other": {
+   "name": "Other / general",
+   "keywords": [],
+   "category": "service",
+   "job": "getting the job done",
+   "buyer": "small business",
+   "roles": "",
+   "sources": {},
+   "review_site": "Trustpilot or Google",
+   "metric": "turnaround",
+   "proof_page": {
+    "title": "How it works and what it costs",
+    "what": "The process step by step, what is included, what costs extra, and how long it takes."
+   },
+   "trust_questions": [
+    "How is my data used?",
+    "What guarantees apply?",
+    "Who does the work?",
+    "How are complaints handled?",
+    "Where do you operate?"
+   ],
+   "compliance": "Check every claim about a named competitor against that company's own pages, and date it.",
+   "extra_prompts": []
+  }
+ }
+}
